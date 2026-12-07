@@ -1,0 +1,62 @@
+{
+  "config": {
+    "notifyAddress": "http://127.0.0.1:8801",
+    "allocationPolicy": "indexed",
+    "totalUids": 800,
+    "usersPerChannel": 5,
+    "audioInputMode": "opus",
+    "audioScenario": "standard",
+    "publisherChannels": [
+      0,
+      0,
+      0
+    ],
+    "engine": "go-sdk",
+    "serviceLayout": "single",
+    "connectionsPerService": 3,
+    "allocations": [],
+    "audioLabels": [
+      ".",
+      "."
+    ],
+    "materialLabels": [
+      "modular-integration-male-48k-20ms.opus",
+      "modular-integration-female-48k-20ms.opus",
+      "modular-integration-child-48k-20ms.opus"
+    ],
+    "name": "立讯精密测试",
+    "channels": 160,
+    "channelStart": 200000000,
+    "channelsPerProcessA": 2,
+    "usersPerProcessBC": 1,
+    "uids": [
+      10001,
+      20001,
+      30001,
+      40001,
+      50001
+    ],
+    "token": "50b7cb2ccd4f46f7936d0e2a52e56d1d",
+    "ap": "111.230.192.59",
+    "apCert": "ap.434183.agora.local",
+    "vosIp": "",
+    "vosPort": 0,
+    "useAut": true,
+    "audioFiles": [
+      "default:modular-integration-male-48k-20ms.opus",
+      "default:modular-integration-female-48k-20ms.opus"
+    ],
+    "sampleRate": 48000,
+    "audioChannels": 1,
+    "durationSec": 60000,
+    "readyTimeoutSec": 30,
+    "launchIntervalMs": 600,
+    "schedule": {
+      "mode": "round_robin",
+      "offsetMs": 5000,
+      "windowMs": 15000,
+      "gapMs": 1000
+    }
+  },
+  "hosts": []
+}

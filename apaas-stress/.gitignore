@@ -1,8 +1,0 @@
-.DS_Store
-**/__pycache__/
-**/logs/
-results/
-dist/
-.tools/
-
-web-demo/key/

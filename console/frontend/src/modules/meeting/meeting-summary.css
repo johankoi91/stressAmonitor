@@ -1,0 +1,399 @@
+.meeting-page {
+  --mc-surface: #141f2e;
+  --mc-tint: #19293b;
+  --mc-gutter: clamp(14px, 2vw, 24px);
+}
+.mc-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.mc-heading {
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 0;
+}
+.mc-heading p, .mc-task-name code {
+  color: var(--muted);
+}
+.mc-heading p {
+  line-height: 1.6;
+}
+.mc-task-panel {
+  background: var(--mc-surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.mc-task-panel .ant-tabs > .ant-tabs-nav {
+  padding-inline: var(--mc-gutter);
+  margin-bottom: 0;
+}
+.mc-task-panel .ant-tabs-tab {
+  padding-block: 16px;
+  font-weight: 600;
+}
+.mc-task-panel .ant-tabs-content-holder {
+  padding: 16px var(--mc-gutter) var(--mc-gutter);
+}
+.mc-tab-count {
+  display: inline-block;
+  margin-inline-start: 4px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--mc-tint);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.ant-tabs-tab-active .mc-tab-count {
+  color: var(--blue);
+}
+.mc-job-toolbar, .mc-simulation-tools, .mc-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mc-job-toolbar {
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.mc-simulation-tools {
+  margin-inline-start: auto;
+}
+.mc-field {
+  color: var(--muted);
+  font-size: 13px;
+}
+.mc-task-name {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.mc-more-actions {
+  margin-top: 6px;
+}
+.mc-more-actions summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--blue);
+  padding: 4px 2px;
+  font-size: 13px;
+}
+.mc-more-actions[open] summary {
+  margin-bottom: 6px;
+}
+.meeting-page :focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+  scroll-margin-top: 72px;
+}
+.mc-summary,
+.mc-times,
+.mc-progress {
+  font-variant-numeric: tabular-nums;
+}
+.mc-summary {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--mc-surface);
+  overflow: hidden;
+}
+.mc-service {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  background: var(--mc-tint);
+  padding: 12px var(--mc-gutter);
+  border-bottom: 1px solid var(--border);
+}
+.mc-host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+.mc-host > span,
+.mc-metrics dt,
+.mc-metrics small,
+.mc-times span,
+.mc-joined span,
+.mc-counts,
+.mc-leave {
+  color: var(--muted);
+}
+.mc-host code {
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+}
+.mc-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.1fr 1.4fr;
+  margin: 0;
+}
+.mc-metrics > div {
+  padding: 16px var(--mc-gutter);
+  min-width: 0;
+}
+.mc-metrics > div + div {
+  border-inline-start: 1px solid var(--border);
+}
+.mc-metrics dt {
+  font-size: 0.8125rem;
+}
+.mc-metrics dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.mc-metric-live dd {
+  color: var(--accent);
+  font-size: 1.5rem;
+}
+.mc-metrics small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.mc-sep {
+  color: var(--muted);
+  margin: 0 4px;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.mc-times,
+.mc-progress {
+  display: grid;
+  gap: 4px;
+  font-size: 0.8125rem;
+}
+.mc-time-row {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: baseline;
+  gap: 4px 8px;
+}
+.mc-time-row time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.mc-time-row time span {
+  font-size: 0.75rem;
+}
+.mc-time-row b,
+.mc-counts b {
+  font-weight: 500;
+}
+.mc-joined,
+.mc-counts {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+}
+.mc-joined b {
+  font-size: 1rem;
+}
+.mc-counts:empty {
+  display: none;
+}
+.mc-counts > span,
+.mc-scope {
+  white-space: nowrap;
+}
+.mc-scope small {
+  display: block;
+  color: var(--muted);
+}
+.mc-leave {
+  margin-top: 3px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+.mc-problem {
+  color: #ffabae;
+}
+.meeting-page .ant-card-head-title {
+  white-space: normal;
+}
+@media (max-width: 1050px) {
+  .mc-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mc-metrics > div:nth-child(3) {
+    border-inline-start: 0;
+  }
+  .mc-metrics > div:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 1079px) {
+  body:has(.meeting-page) {
+    min-width: 0;
+  }
+  .console-shell:has(.meeting-page) {
+    flex-direction: column;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar.ant-layout-sider {
+    position: static;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    flex: none !important;
+  }
+  .console-shell:has(.meeting-page)
+    .console-sidebar
+    :is(.console-brand, .sidebar-footer, .sidebar-section-label) {
+    display: none;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu {
+    display: flex;
+    overflow-x: auto;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu-item {
+    flex: 0 0 auto;
+    width: auto;
+    margin: 2px;
+    padding: 0 10px !important;
+    min-height: 44px;
+  }
+  .console-shell:has(.meeting-page) .console-main {
+    margin-left: 0;
+    width: 100%;
+  }
+  .console-shell:has(.meeting-page) .console-content {
+    padding: 12px;
+  }
+  .meeting-page,
+  .meeting-page > .ant-space-item {
+    min-width: 0;
+  }
+  .meeting-page .ant-card-body {
+    padding: 12px;
+  }
+  .meeting-page .ant-card-head {
+    padding-inline: 12px;
+  }
+  .meeting-page .ant-card-head-wrapper {
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .meeting-page .ant-btn {
+    min-height: 44px;
+  }
+  .mc-metrics > div,
+  .mc-service {
+    padding: 10px 12px;
+  }
+}
+
+.mc-unit,.mc-joined{white-space:nowrap}
+.mc-joined{flex-wrap:nowrap}
+@media(max-width:500px){.console-shell:has(.meeting-page) .console-topbar{font-size:.75rem;white-space:nowrap}.console-shell:has(.meeting-page) .console-topbar .small-text,.console-shell:has(.meeting-page) .console-topbar .ant-divider{display:none}.mc-metrics dd{gap:2px 4px}.mc-metrics .mc-sep{display:none}.mc-metrics .mc-unit{margin-right:6px}}
+
+.mc-speed-options.ant-radio-group {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:8px;
+  width:100%;
+}
+.mc-speed-options .ant-radio-button-wrapper {
+  display:block;
+  height:auto;
+  padding:10px 12px;
+  line-height:1.5;
+  border:1px solid var(--border);
+  border-radius:8px;
+  white-space:normal;
+}
+.mc-speed-options .ant-radio-button-wrapper::before {display:none}
+.mc-speed-options .ant-radio-button-wrapper-checked {border-color:var(--blue);background:#20344c}
+.mc-speed-options .ant-radio-button-wrapper:focus-within {outline:2px solid var(--blue);outline-offset:2px}
+.mc-speed-options strong,.mc-speed-options span:not(.ant-radio-button),.mc-speed-options small {display:block}
+.mc-speed-options small {color:var(--muted);font-variant-numeric:tabular-nums}
+.mc-speed-summary,.mc-speed-custom {margin-top:12px}
+@media(max-width:560px){
+ .mc-speed-options.ant-radio-group{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+.mc-detail {
+  width: 100%;
+  min-width: 0;
+}
+.mc-detail h2 {
+  margin: 16px 0;
+  scroll-margin-top: 64px;
+}
+.mc-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .mc-simulation-tools {
+    margin-inline-start: 0;
+  }
+  .mc-field .ant-select {
+    min-height: 44px;
+  }
+  .mc-job-toolbar {
+    align-items: flex-start;
+  }
+  .mc-task-panel .ant-tabs-tab + .ant-tabs-tab {
+    margin-inline-start: 16px;
+  }
+}
+@media (max-width: 500px) {
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu {
+    display: grid;
+    grid-template-columns: repeat(4,minmax(0,1fr));
+  }
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu::before,
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu::after {
+    display: none;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu-item {
+    display: flex;
+    justify-content: center;
+    padding: 0 2px !important;
+    font-size: 13px;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar :is(.anticon,.menu-machine-label .ant-badge) {
+    display: none;
+  }
+  .console-shell:has(.meeting-page) .console-sidebar .ant-menu-title-content {
+    flex: none;
+    margin: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .mc-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+  }
+  .mc-heading > div { display: contents; }
+  .mc-heading > .ant-btn { grid-area: 1 / 2; }
+  .mc-heading p { grid-column: 1 / -1; }
+  .mc-heading h1.ant-typography { margin-bottom: 0; }
+  .mc-job-toolbar > .ant-btn { margin-inline-start: auto; }
+  .mc-simulation-tools {
+    flex-basis: 100%;
+    justify-content: space-between;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "host": "",
+  "appId": "50b7cb2ccd4f46f7936d0e2a52e56d1d",
+  "maxJobs": 2,
+  "maxMembers": 12,
+  "memberRate": 10,
+  "requestRate": 36,
+  "timeoutSec": 30
+}

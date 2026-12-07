@@ -1,0 +1,10 @@
+ARG BASE_IMAGE
+FROM ${BASE_IMAGE}
+# Deployment variables belong to Compose, including when the base is a live snapshot.
+ENV RTC_WEBHOOK_SECRET="" RTC_NOTIFY_ALLOWED_ORIGINS="" MEETING_WORKER_URL="" RTC_PUBLIC_URL="" MEETING_SETTINGS_FILE="" MEETING_DEFAULTS_FILE=""
+COPY rtc-stress /opt/rtc-stress-console/rtc-stress
+COPY rtc-sdk-worker /opt/rtc-stress-console/rtc-sdk-worker
+COPY meeting-connect /opt/rtc-stress-console/meeting-connect
+COPY frontend/ /opt/rtc-stress-console/frontend/
+COPY defaults/ /opt/rtc-stress-console/defaults/
+RUN chmod +x /opt/rtc-stress-console/rtc-stress /opt/rtc-stress-console/rtc-sdk-worker /opt/rtc-stress-console/meeting-connect

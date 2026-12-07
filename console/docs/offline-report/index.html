@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RTC 单机压测报告</title>
+<style id="rr-style">
+html { background: #0d1724; color-scheme: dark; }
+body { margin: 0 auto; max-width: 1400px; }
+button:enabled, .hostoption { cursor: pointer; }
+
+#rr{--bg:#0d1724;--panel:#142132;--edge:#2c3d52;--ink:#e7eff8;--mut:#a6b8cb;--mint:#71dfb6;--sky:#89baff;--amber:#efbb78;--grid:#304154;color-scheme:dark;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;border-radius:14px;overflow:hidden}
+#rr *{box-sizing:border-box}#rr h1,#rr h2,#rr h3,#rr p{margin:0}#rr .brandbar,#rr .row,#rr .actions,#rr .legend,#rr .meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px}#rr .brandbar{padding:12px 22px;background:#101e2c;border-bottom:1px solid var(--edge);font-size:12px;color:var(--mut)}#rr .brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;letter-spacing:.06em}#rr .brand i{width:6px;height:15px;background:var(--mint);border-radius:4px;box-shadow:8px 0 0 -1px var(--mint);margin-right:7px}#rr .sample{margin-left:auto;color:var(--amber)}#rr main{padding:22px;display:grid;gap:16px}#rr .row{justify-content:space-between}#rr .stack{display:grid;gap:4px}#rr .meta,#rr small,#rr .sub{font-size:12px;color:var(--mut)}#rr .meta{gap:6px 14px}#rr h1{font-size:25px;line-height:1.4;letter-spacing:-.035em;color:var(--ink)}#rr h2{font-size:16px;color:var(--ink);font-weight:650}#rr h3{font-size:13px;color:var(--ink);font-weight:600}#rr .actions{gap:6px}#rr button,#rr select{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:7px;padding:7px 11px;font:inherit;font-size:12px}#rr button:hover,#rr select:hover{border-color:var(--mut)}#rr .primary{background:var(--mint);color:#0b2d24;border-color:var(--mint);font-weight:650}#rr :focus-visible{outline:2px solid var(--sky);outline-offset:2px}#rr .status{color:var(--mint);font-size:12px}#rr .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:15px 0;background:var(--panel);border:1px solid var(--edge);border-radius:11px}#rr .summary>div{padding:0 18px}#rr .summary>div+div{border-left:1px solid var(--edge)}#rr .number{font:600 clamp(22px,3.5vw,32px)/1.4 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink)}#rr .number em{font:normal 12px/1.2 system-ui;margin-left:4px;color:var(--mut);letter-spacing:0}#rr .panel{background:var(--panel);border:1px solid var(--edge);border-radius:11px;overflow:hidden}#rr .pad{padding:14px 16px}#rr .rule{border-top:1px solid var(--edge)}#rr .seg{display:inline-flex;gap:2px;padding:3px;background:var(--bg);border-radius:8px;flex-wrap:wrap}#rr .seg button{background:transparent;color:var(--mut);border:0;padding:5px 9px}#rr .seg button[aria-pressed=true]{background:#2b4153;color:#c7f5e4}#rr .chart{width:100%;display:block;touch-action:pan-y;height:95px}#rr .chart.resource{height:108px}#rr .chart text{font:11px Inter,system-ui;fill:var(--mut)}#rr .legend{gap:10px;font-size:12px;color:var(--mut)}#rr .sw{display:inline-block;width:15px;border-top:2px solid;vertical-align:middle;margin-right:5px}#rr .readout{background:#182c37;padding:9px 16px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}#rr output{color:var(--mint);font-family:ui-monospace,monospace}#rr .wide{overflow-x:auto}#rr table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;color:var(--ink)}#rr td,#rr th{padding:7px 13px;text-align:right;border-top:1px solid var(--edge)}#rr th{font-weight:500;color:var(--mut)}#rr th:first-child,#rr td:first-child{text-align:left}#rr .axisHead{margin-bottom:5px}#rr details summary{padding:12px 16px;font-weight:600}#rr .notice{color:var(--amber);font-size:12px}#rr [hidden]{display:none!important}
+@media(max-width:660px){#rr main{padding:12px;gap:10px}#rr .brandbar{padding:10px 12px}#rr .summary{grid-template-columns:repeat(2,1fr);row-gap:12px}#rr .summary>div:nth-child(3){border:0}#rr .pad{padding:10px}#rr .readout{padding:8px 10px}#rr .number{font-size:25px}#rr .row{gap:7px}#rr .legend{gap:7px}#rr .seg button{padding:6px 8px}}
+@media(pointer:coarse){#rr button,#rr select,#rr .seg button{min-height:44px}}
+
+#rr .plots{display:grid;grid-template-columns:minmax(0,1fr)}
+#rr .plot{min-width:0;padding:12px 16px;border-top:1px solid var(--edge)}
+#rr .plotheader{display:flex;justify-content:space-between;align-items:baseline;gap:7px}
+#rr .plotheader strong{font-size:18px;font-weight:600}
+#rr .plotheader small{font-weight:400;margin-left:4px}
+#rr .machine{color:var(--mint);font-family:ui-monospace,monospace}
+#rr .readout{justify-content:space-between}
+#rr .slider {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+}
+#rr .slider label { white-space: nowrap; }
+
+#rr .sectionkey{font-size:11px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+@media(max-width:520px){#rr .plot{padding:10px}#rr .number{font-size:22px}}
+
+#rr #rr-result{display:grid;gap:16px}
+#rr fieldset{border:none;padding:0;margin:16px 0}
+#rr legend{font-size:14px;font-weight:600;margin-bottom:8px}
+#rr .hostlist{display:grid;gap:8px}
+#rr .hostoption{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--edge);border-radius:8px}
+#rr .hostoption:has(:checked){border-color:var(--mint);background:#163039}
+#rr .hostoption input{accent-color:var(--mint);width:17px;height:17px}
+#rr .hostoption .status{margin-left:auto}
+#rr .hostid{font-family:ui-monospace,monospace;font-weight:600;color:var(--ink)}
+#rr button:disabled{opacity:.45}
+
+/* Keep the whole draggable time track visible on the dark readout. */
+#rr #rr-cursor {
+  appearance: none;
+  box-sizing: border-box;
+  flex: none;
+  width: var(--timeline-width, 50vw);
+  max-width: 100%;
+  height: 28px;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  cursor: ew-resize;
+}
+#rr #rr-cursor::-webkit-slider-runnable-track {
+  height: 7px;
+  border-radius: 8px;
+  background: #82adba;
+}
+#rr #rr-cursor::-webkit-slider-thumb {
+  appearance: none;
+  width: 19px;
+  height: 19px;
+  margin-top: -6px;
+  border: 2px solid #173b3b;
+  border-radius: 50%;
+  background: #8af1cd;
+}
+#rr #rr-cursor::-moz-range-track {
+  height: 7px;
+  border-radius: 8px;
+  background: #82adba;
+}
+#rr #rr-cursor::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 2px solid #173b3b;
+  border-radius: 50%;
+  background: #8af1cd;
+}
+</style></head><body>
+<div id="rr" lang="zh-CN">
+<header class="brandbar"><span class="brand"><i aria-hidden="true"></i>RTC STRESS</span><span>/</span><span>工作空间</span><span>/</span><span id="rr-page">选择机器</span><span class="sample">本地报告</span></header>
+<main>
+<div class="notice" role="status" hidden id="rr-note"></div>
+<section id="rr-setup" class="panel pad">
+<div class="meta">本地报告 / 示例回放</div><h1>报告目标机器</h1><p class="sub">选择一台机器查看示例，或打开已有的报告。</p>
+<fieldset><legend>示例机器</legend><div class="hostlist">
+<label class="hostoption"><input type="radio" name="report-target" value="rtc-core-01"><span class="stack"><span class="hostid">rtc-core-01</span><small>10.20.8.11</small></span><span class="status">示例数据</span></label>
+<label class="hostoption"><input type="radio" name="report-target" value="rtc-core-02"><span class="stack"><span class="hostid">rtc-core-02</span><small>10.20.8.12</small></span><span class="status">示例数据</span></label>
+</div></fieldset>
+<div class="row"><small id="rr-pending" aria-live="polite">请选择一台机器</small><div class="actions"><button id="rr-import">打开本地报告</button><button class="primary" id="rr-preview" disabled>查看该机报告 →</button></div></div>
+</section>
+<div id="rr-result" hidden>
+
+<div class="row"><div class="stack"><div class="meta"><span>RTC 音频压测 · 核心业务主机</span><span class="status" id="rr-status">● 已结束</span></div><h1>核心业务机压测报告</h1><div class="meta"><span class="machine" id="rr-hostid"></span><span id="rr-period"></span><span>UTC+8</span></div></div><div class="actions"><button id="rr-back">返回选择机器</button><button id="rr-open">打开本地报告</button><button class="primary" id="rr-save">保存完整报告 ↓</button><input type="file" accept=".html,.json,text/html,application/json" hidden id="rr-file"></div></div>
+
+<section class="summary" aria-label="任务摘要"><div><small>压测总时长</small><div class="number" id="rr-duration"></div><small>含启动与收尾</small></div><div><small>峰值在线人数</small><div class="number" id="rr-pu"></div><small>按实际连接统计</small></div><div><small>峰值活跃频道</small><div class="number" id="rr-pc"></div><small>跨机器去重</small></div><div><small>CPU 峰值</small><div class="number" id="rr-peak"></div><small id="rr-peaktime"></small></div></section>
+<section class="panel" aria-label="目标机器资源">
+<div class="row pad"><div><span class="sectionkey">HOST METRICS</span><h2>目标机器资源</h2></div><span class="sub"><span class="machine" id="rr-resourcehost"></span>　·　<span id="rr-spacing"></span></span></div>
+<div class="readout"><div class="slider"><label for="rr-cursor">采样时刻 <output id="rr-time"></output></label><input type="range" min="0" max="180" value="102" id="rr-cursor" aria-label="选择采样时刻"></div><span id="rr-count"></span></div>
+<div class="plots" id="rr-resources"></div>
+</section>
+<section class="panel" aria-label="全场压测规模"><div class="row pad"><h2>全场压测规模</h2><small>按已连接 UID 统计，频道跨节点去重</small></div><div class="plots" id="rr-volume"></div></section>
+<small>TX 和 RX 分别表示报告目标机器的整机发送和接收带宽。完整报告保留所有原始采样，可在本地浏览器离线回放。</small>
+</div></main></div>
+<script type="application/json" id="rr-archive">null</script>
+<script id="rr-code">
+(()=>{
+// A sandboxed report cannot read the console viewport directly.
+if (window.parent !== window) {
+  window.addEventListener('message', event => {
+    if (event.source !== window.parent || event.data?.type !== 'rtc-report-layout') return;
+    const width = event.data.viewportWidth;
+    if (Number.isFinite(width) && width > 0) {
+      document.documentElement.style.setProperty('--timeline-width', (width / 2) + 'px');
+    }
+  });
+}
+const root=document.getElementById('rr'), el=k=>root.querySelector('#rr-'+k);
+const hosts={'rtc-core-01':'10.20.8.11','rtc-core-02':'10.20.8.12'};
+const metrics=[
+ {key:'cpu',label:'CPU 使用率',unit:'%',limit:100,color:'#71dfb6'},
+ {key:'mem',label:'已用内存',unit:'GiB',limit:16,color:'#b9aeff'},
+ {key:'tx',label:'TX',unit:'Mbps',limit:200,color:'#89baff'},
+ {key:'rx',label:'RX',unit:'Mbps',limit:200,color:'#efbb78'},
+ {key:'channels',label:'活跃频道',unit:'个',limit:120,color:'#86cddd',step:true},
+ {key:'users',label:'在线人数',unit:'人',limit:1200,color:'#a8d9b6',step:true}
+];
+const fmt=n=>n.toLocaleString('en-US'), round=n=>Math.round(n*10)/10;
+const time=i=>new Date(Date.UTC(2026,11,2,14,0,i*10)).toISOString().slice(11,19);
+function example(i,host){
+ const second=host==='rtc-core-02';
+ const t=i/6, level=t<6?t/6:t<26?1:Math.max(0,(30-t)/4), channels=Math.round(120*level);
+ const users=Math.round(channels*(t<7?7+3*Math.min(1,t/7):10));
+ const ripple=(Math.sin(i*.47)*2+Math.sin(i*1.63)*1.3)*level;
+ const spike=Math.exp(-Math.pow((t-17)/1.1,2))*level;
+ return {time:time(i),channels,users,
+   cpu:round(7+level*(second?45:58)+ripple+spike*(second?8:18)),
+   mem:round(2.1+level*(second?5.8:7.3)+ripple*.04),
+   tx:round(1+level*(second?81:97)+ripple*1.6+spike*10),
+   rx:round(2+level*(second?150:169)+ripple*2+spike*12)};
+}
+const createReport=host=>({format:'rtc-core-review-v3',example:true,start:'2026-12-02T14:00:00+08:00',end:'2026-12-02T14:30:00+08:00',intervalSeconds:10,host,ip:hosts[host],units:Object.fromEntries(metrics.map(m=>[m.key,m.unit])),samples:Array.from({length:181},(_,i)=>example(i,host))});
+// A local report carries absolute sample times. Earlier design previews used clock times.
+const epoch = text => typeof text === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(text) ? Date.parse(text) : NaN;
+function readReport(data) {
+ if (!data || !['rtc-host-report-v1','rtc-core-review-v3','rtc-core-review-v2'].includes(data.format)) throw Error('无法识别报告格式');
+ const legacy = data.format !== 'rtc-host-report-v1';
+ const start = epoch(data.start), end = epoch(data.end);
+ if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || typeof data.host !== 'string' || !data.host.trim() ||
+     (data.ip != null && typeof data.ip !== 'string') || !Array.isArray(data.samples) || !data.samples.length) throw Error('报告头或采样列表无效');
+ if (!(Number.isFinite(data.intervalSeconds) && data.intervalSeconds > 0)) throw Error('采样间隔无效');
+ let previous = -Infinity;
+ const samples = data.samples.map((row, i) => {
+   const when = legacy ? start + i * data.intervalSeconds * 1000 : epoch(row.time);
+   if (!Number.isFinite(when) || when <= previous || when < start || when > end) throw Error('采样时间无效');
+   previous = when;
+   const sample = {time: new Date(when).toISOString()};
+   for (const metric of metrics) {
+     const value = row[metric.key];
+     if (value !== null && !(Number.isFinite(value) && value >= 0 && (!metric.step || Number.isSafeInteger(value)))) throw Error('采样值无效');
+     sample[metric.key] = value;
+   }
+   return sample;
+ });
+ return {format:'rtc-host-report-v1',host:data.host,ip:data.ip || '',hostName:typeof data.hostName==='string'?data.hostName:'',state:typeof data.state==='string'?data.state:'',id:typeof data.id==='string'?data.id:'',name:typeof data.name==='string'?data.name:'',error:typeof data.error==='string'?data.error:'',example:data.example === true,start:data.start,end:data.end,intervalSeconds:data.intervalSeconds,samples};
+}
+const clock = (ts, full=false) => new Date(Number(ts)+8*3600000).toISOString().slice(full?0:11,19).replace('T',' ');
+const formatted = n => n === null ? '—' : fmt(n);
+let report = null, cursor = 0, times = [], startMs, endMs;
+let hostReports = [], plots = [];
+const chartState = new Map();
+const hostLabel = host => [host.hostName, host.host, host.ip].filter(Boolean).join(' · ');
+function mountPlots() {
+ el('resources').replaceChildren();
+ el('volume').replaceChildren();
+ chartState.clear();
+ plots = [];
+ function tileFor(metric, container, rows, id) {
+   const m = {...metric, id, rows};
+   plots.push(m);
+   const tile=document.createElement('div');
+   tile.className='plot';
+   tile.innerHTML='<div class="plotheader"><h3>'+m.label+'</h3><strong><span id="rr-value-'+m.id+'"></span><small>'+m.unit+'</small></strong></div><svg role="img" class="chart" id="rr-plot-'+m.id+'"></svg>';
+   container.append(tile);
+ }
+ for (const [i,host] of hostReports.entries()) {
+   const group=document.createElement('section');
+   group.className='plots';
+   const title=document.createElement('h3');
+   title.textContent=hostLabel(host);
+   if(hostReports.length>1)group.append(title);
+   el('resources').append(group);
+   const byTime=new Map(host.samples.map(row=>[epoch(row.time),row]));
+   const rows=times.map(at=>byTime.get(at) || {});
+   for(const m of metrics.filter(item=>!item.step)) tileFor(m,group,rows,i+'-'+m.key);
+ }
+ for(const m of metrics.filter(item=>item.step)) tileFor(m,el('volume'),report.samples,m.key);
+}
+function nearestSample(target) {
+ let lo=0, hi=times.length-1;
+ while(lo<hi) {
+   const mid=Math.floor((lo+hi)/2);
+   if(times[mid]<target) lo=mid+1; else hi=mid;
+ }
+ return lo>0 && target-times[lo-1]<times[lo]-target ? lo-1 : lo;
+}
+function plot(m) {
+ const svg=el('plot-'+m.id), rows=m.rows;
+ const width=Math.max(180,svg.getBoundingClientRect().width || 440);
+ const left=49, right=29, top=10, bottom=76;
+ const peak=rows.reduce((v,r)=>Math.max(v,r[m.key] ?? 0),0);
+ const limit=Math.max(m.limit,Math.ceil(peak/2)*2), span=Math.max(1,endMs-startMs);
+ const x=ts=>left+(width-left-right)*(ts-startMs)/span;
+ const y=v=>bottom-(bottom-top)*v/limit;
+ svg.setAttribute('viewBox','0 0 '+width+' 95');
+ let marks='';
+ for(const fraction of [0,.5,1]) {
+   const v=limit*fraction;
+   marks+='<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#304154"/><text x="'+(left-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>';
+ }
+ const ticks=endMs===startMs?0:(width<350?2:3);
+ for(let i=0;i<=ticks;i++) {
+   const ts=startMs+span*i/(ticks||1);
+   marks+='<text x="'+x(ts)+'" y="92" text-anchor="middle">'+clock(ts)+'</text>';
+ }
+ let path='', connected=false, dots='';
+ rows.forEach((sample,i)=>{
+   const value=sample[m.key];
+   if(value==null){connected=false;return;}
+   const cx=x(times[i]),cy=y(value);
+   path+=connected ? (m.step?' H'+cx+' V'+cy:' L'+cx+' '+cy) : ' M'+cx+' '+cy;
+   if(!connected && rows[i+1]?.[m.key]==null) dots+='<circle cx="'+cx+'" cy="'+cy+'" r="2" fill="'+m.color+'"/>';
+   connected=true;
+ });
+ svg.innerHTML=marks+'<path d="'+path+'" fill="none" stroke="'+m.color+'" stroke-width="2"/>'+dots+
+   '<line class="cursor" y1="4" y2="'+bottom+'" stroke="#d4e4eb" stroke-dasharray="3 4"/><circle class="point" r="3.5" fill="'+m.color+'" stroke="#142132"/>';
+ chartState.set(m.id,{svg,x,y,line:svg.querySelector('.cursor'),point:svg.querySelector('.point')});
+ svg.onclick=event=>{
+   const ratio=(event.clientX-svg.getBoundingClientRect().left-left)/(width-left-right);
+   cursor=nearestSample(startMs+span*Math.max(0,Math.min(1,ratio))); draw();
+ };
+}
+function draw() {
+ const row=report.samples[cursor], stamp=clock(times[cursor]);
+ el('time').value=stamp; el('cursor').value=cursor;
+ el('count').textContent='全场 '+formatted(row.channels)+' 个频道　·　'+formatted(row.users)+' 人在线';
+ for(const m of plots){
+   const {svg,x,y,line,point}=chartState.get(m.id);
+   const value=m.rows[cursor][m.key] ?? null, cx=x(times[cursor]);
+   line.setAttribute('x1',cx); line.setAttribute('x2',cx);
+   point.setAttribute('cx',cx); point.setAttribute('cy',y(value??0));
+   point.style.display=value===null?'none':'';
+   el('value-'+m.id).textContent=formatted(value);
+   svg.setAttribute('aria-label',m.label+'，'+stamp+'，'+formatted(value)+m.unit);
+ }
+}
+function renderCharts(){plots.forEach(plot);draw();}
+function refresh(nextReport, initialIndex=0) {
+ const sources=nextReport.format==='rtc-task-report-v1' ? nextReport.hosts : [nextReport];
+ if(!Array.isArray(sources) || !sources.length)throw Error('报告缺少目标机器');
+ const parsed=sources.map(readReport);
+ const globalSamples=new Map();
+ for(const host of parsed) for(const row of host.samples) globalSamples.set(epoch(row.time),row);
+ hostReports=parsed;
+ times=[...globalSamples.keys()].sort((a,b)=>a-b);
+ report={...parsed[0],samples:times.map(at=>globalSamples.get(at)),
+   end:parsed.reduce((last,host)=>epoch(host.end)>epoch(last)?host.end:last,parsed[0].end)};
+ mountPlots();
+ startMs=epoch(report.start); endMs=epoch(report.end);
+ cursor=Math.min(times.length-1,Math.max(0,Number.isSafeInteger(initialIndex)?initialIndex:0));
+ el('cursor').max=times.length-1;
+ el('page').textContent='压测报告';el('result').hidden=false;
+ if(el('setup'))el('setup').hidden=true;
+ root.querySelector('.sample').textContent=report.example?'示例数据':'本地报告';
+ el('status').textContent=({failed:'任务失败',stopped:'已停止',interrupted:'采样中断 · 截至最后一条记录'})[report.state] || '已结束';
+ el('result').querySelector('h1').textContent=report.name ? report.name+' · 压测报告' : '核心业务机压测报告';
+ if(report.error)el('status').textContent+=' · '+report.error;
+ el('hostid').textContent=hostReports.length>1 ? '报告目标 · '+hostReports.length+' 台机器' : hostLabel(report);
+ el('resourcehost').textContent=hostReports.map(host=>host.host).join(' / ');
+ el('period').textContent=clock(startMs,true)+' 启动 → '+clock(endMs,true)+' 结束';
+ el('spacing').textContent='每 '+report.intervalSeconds+' 秒采样';
+ const seconds=(endMs-startMs)/1000;
+ el('duration').textContent=seconds%60===0 ? seconds/60+' 分钟' : Math.floor(seconds/60)+' 分 '+round(seconds%60)+' 秒';
+ for(const [key,id,unit] of [['users','pu','人'],['channels','pc','个'],['cpu','peak','%']]){
+   let peak=null, peakHost='';
+   for(const host of (key==='cpu'?hostReports:[report])){
+     for(const row of host.samples) if(row[key]!==null && (!peak || row[key]>peak[key])){
+       peak=row;peakHost=host.hostName || host.host;
+     }
+   }
+   el(id).innerHTML=formatted(peak?.[key]??null)+'<em>'+unit+'</em>';
+   if(key==='cpu')el('peaktime').textContent=peak?peakHost+' · '+clock(epoch(peak.time)):'无 CPU 采样';
+ }
+ renderCharts();
+}
+function note(text){el('note').hidden=false;el('note').textContent=text;}
+el('cursor').oninput=e=>{cursor=Number(e.target.value);draw();};
+const cleanRoot=root.cloneNode(true);cleanRoot.querySelector('#rr-note').hidden=true;cleanRoot.querySelector('#rr-note').textContent='';
+cleanRoot.querySelector('#rr-setup')?.remove();
+cleanRoot.querySelector('#rr-back')?.remove();
+cleanRoot.querySelector('#rr-result').hidden=false;
+if(el('setup')){
+ let selected='';
+ el('setup').onchange=event=>{
+   selected=event.target.value;
+   el('pending').textContent='本次报告目标：'+selected+' · '+hosts[selected];
+   el('preview').disabled=!Object.hasOwn(hosts,selected);
+ };
+ el('preview').onclick=()=>{
+   if(!Object.hasOwn(hosts,selected))return;
+   el('note').hidden=true;refresh(createReport(selected),102);
+ };
+ el('back').onclick=()=>{
+   el('note').hidden=true;el('result').hidden=true;el('setup').hidden=false;el('page').textContent='选择机器';root.querySelector('.sample').textContent='本地报告';
+ };
+}
+el('save').onclick=()=>{
+ const archive=hostReports.length>1 ? {format:'rtc-task-report-v1',hosts:hostReports} : hostReports[0];
+ const payload=JSON.stringify({...archive,viewIndex:cursor}).replace(/</g,'\\u003c');
+ const doc='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTC 核心业务机压测报告</title>'+document.getElementById('rr-style').outerHTML+cleanRoot.outerHTML+'<script type="application/json" id="rr-archive">'+payload+'</scr'+'ipt>'+document.getElementById('rr-code').outerHTML+'</html>';
+ const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=(hostReports.length>1 ? report.id || '多机' : report.host).replace(/[^a-z0-9._\-\u4e00-\u9fff]/gi,'_')+'-'+clock(startMs,true).replace(/[^0-9]/g,'')+'-压测报告.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);note('完整报告已生成，可用浏览器打开下载文件并离线回放。');
+};
+el('open').onclick=()=>el('file').click();
+if(el('import'))el('import').onclick=()=>el('file').click();
+el('file').onchange=async event=>{
+ const file=event.target.files[0];
+ if(!file)return;
+ try{
+   const content=await file.text();
+   const json=content.trimStart().startsWith('{') ? content : content.match(/<script type="application\/json" id="rr-archive">([^<]*)<\/script>/)?.[1];
+   if(!json)throw Error('文件中缺少采样数据');
+   const data=JSON.parse(json);
+   refresh(data,data.viewIndex);note('正在回放本地报告 · '+file.name);
+ }catch{note('无法读取报告。请选择本工程导出的 HTML 或符合采样格式的 JSON。');}
+ event.target.value='';
+};
+try{
+ const embedded=JSON.parse(document.getElementById('rr-archive').textContent);
+ if(embedded){el('back')?.remove();refresh(embedded,embedded.viewIndex);}
+}catch{note('报告中的采样数据无效，请重新打开完整文件。');}
+new ResizeObserver(()=>{if(report && !el('result').hidden)renderCharts();}).observe(el('resources'));
+})();
+</script></body></html>
