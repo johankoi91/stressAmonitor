@@ -7,7 +7,7 @@
 | 目录 | 职责 |
 | --- | --- |
 | [console](console/) | 主控制台。React 页面负责配置和观察任务。Go 中心负责生成计划、调度执行节点、汇总指标和处理会议任务。 |
-| [rtc-stress](rtc-stress/) | 提供独立 RTC 执行程序、媒体样本、脚本和容器服务，可按其[参数说明](rtc-stress/docs/sample_send_h264_pcm-parameters.md)核对底层执行能力。 |
+| [rtc-stress](rtc-stress/README.md) | Linux amd64 原生 RTC 压测程序、运行库和一组音视频样本。 |
 | [rtc-demo](rtc-demo/README.md) | 独立的 RTC / RTM 示例与 Token 服务，可用实际客户端加入频道验证播放。 |
 | [apaas-stress](apaas-stress/README.md) | 独立的 APaaS 接口冒烟与 Locust 压测服务，管理自身任务、结果和入会链接。控制台的会议入会流程由中心内置的会议模块执行。 |
 

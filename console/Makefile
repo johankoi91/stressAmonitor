@@ -35,7 +35,7 @@ sdk-worker:
 
 image: build netdata sdk-worker
 	mkdir -p dist/runtime
-	cp ../sample_send_h264_pcm ../libagora_rtc_sdk.so ../libaosl.so ../libagora-fdkaac.so dist/runtime/
+	cp ../rtc-stress/sample_send_h264_pcm ../rtc-stress/libagora_rtc_sdk.so ../rtc-stress/libaosl.so ../rtc-stress/libagora-fdkaac.so dist/runtime/
 	cp dist/rtc-stress-linux-amd64 dist/runtime/rtc-stress
 	cp dist/rtc-sdk-worker dist/runtime/rtc-sdk-worker
 	mkdir -p dist/runtime/sdk
