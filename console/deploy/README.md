@@ -3,8 +3,7 @@
 中心与 Agent 共用发布镜像 `rtc-stress-console:1.0-20261201-clean-defaults`。完整离线发布目录为 `console/dist/releases/1.0-20261201-clean-defaults/`。
 
 - [部署说明](../docs/deployment.md)：离线导入、角色配置、启动、数据与升级。
-- [功能使用说明](../docs/usage.md)：场景、素材、配额、任务、会议与监控。
-- [压测机制与方案](../docs/stress-plan.html)：可直接离线打开的 HTML。
+- 从[控制台 README](../README.md) 了解如何配置场景、启动任务和导出报告。
 
 ## 源码构建
 

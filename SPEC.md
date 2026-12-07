@@ -61,4 +61,4 @@ RTC 任务开始后，中心将频道与成员清单通知会议模块。收到�
 | 会议清单 | 收到两个房间复用 UID 的清单后，应按房间保留成员。开始入会前可检查清单，任务到期后保留已有结果并停止接纳后续入会。 | [清单测试](console/backend/internal/meeting/worker/roster_test.go)、[到期测试](console/backend/internal/meeting/worker/retest_test.go) |
 | 服务重启 | 完成一次任务后重启中心，当前 RTC 任务为空。已保存的会议环境设置可重新读取。 | [RTC 当前任务测试](console/backend/internal/control/current_task_test.go)、[会议设置测试](console/backend/internal/meeting/worker/settings_test.go) |
 
-部署依赖、操作步骤及监控界面说明见[部署说明](console/docs/deployment.md)和[使用说明](console/docs/usage.md)。跨节点时序和会议请求链路见[压测机制与方案](console/docs/stress-plan.html)。
+部署依赖、操作步骤及监控界面说明见[部署说明](console/docs/deployment.md)和[控制台 README](console/README.md)。

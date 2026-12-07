@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Card, Empty, Select, Space, Spin } from "antd";
 import type { Host, NodeState } from "../types";
 import { api } from "../api";
-import viewer from "../../../docs/offline-report/index.html?raw";
+import viewer from "./report-viewer.html?raw";
 
 interface ReportHeader {
   id: string;

@@ -120,8 +120,7 @@ docker ps -a --filter name=rtc-stress-console-center
 
 只显示表头表示中心容器已移除。若仍显示 `Up`，保留 `down` 的完整输出和上述容器状态以便排查。需要先停服时，可执行 `docker stop -t 70 rtc-stress-console-center`，再用同一条 `docker ps -a` 命令确认状态为 `Exited`。
 
-操作流程见[功能使用说明](usage.md)；架构与发流原理见[压测机制与方案](stress-plan.html)。
-
+部署完成后可按[控制台 README](../README.md) 运行第一次压测。
 
 ## 5. 离线导入排查
 
