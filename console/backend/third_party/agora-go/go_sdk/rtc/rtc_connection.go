@@ -1029,7 +1029,16 @@ func (conn *RtcConnection) RegisterAudioFrameObserver(observer *AudioFrameObserv
 	conn.audioObserver = observer
 	if conn.cAudioObserver == nil {
 		conn.cAudioObserver = CAudioFrameObserver()
-		C.agora_local_user_register_audio_frame_observer(conn.localUser.cLocalUser, conn.cAudioObserver)
+		if ret := int(C.agora_local_user_register_audio_frame_observer(conn.localUser.cLocalUser, conn.cAudioObserver)); ret != 0 {
+            FreeCAudioFrameObserver(conn.cAudioObserver)
+            conn.cAudioObserver = nil
+            conn.audioObserver = nil
+            if conn.audioVadManager != nil {
+                conn.audioVadManager.Release()
+                conn.audioVadManager = nil
+            }
+            return ret
+        }
 	}
 	return 0
 }

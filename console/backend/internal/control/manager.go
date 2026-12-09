@@ -724,6 +724,11 @@ func (m *Manager) eventLocked(r *runState, e worker.Event) {
 	}
 	key := e.Host + "/" + scenario.Key(e.Channel, e.UID)
 	switch e.Type {
+	case "report_quality":
+		if r.report != nil {
+			r.report.evidence.observe(e)
+		}
+		return
 	case "sdk_joining":
 		if e.Issue != nil && r.expected[key] && !r.joined[key] {
 			if _, recorded := r.connectionIssues[key]; !recorded {

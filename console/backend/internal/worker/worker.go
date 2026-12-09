@@ -44,35 +44,42 @@ type Command struct {
 }
 
 // SDKIssue identifies a connection inside its worker process. Ordinals are one-based.
+type IssueStep struct {
+	Method string    `json:"method"`
+	At     time.Time `json:"at"`
+	Code   *int      `json:"code,omitempty"`
+}
 type SDKIssue struct {
-	SDKMethod      string     `json:"sdkMethod,omitempty"`
-	RecoveryMethod string     `json:"recoveryMethod,omitempty"`
-	Kind           string     `json:"kind"`
-	Service        int        `json:"service"`
-	Connection     int        `json:"connection"`
-	Code           *int       `json:"code,omitempty"`
-	Since          time.Time  `json:"since"`
-	RecoveredAt    *time.Time `json:"recoveredAt,omitempty"`
+	Steps          []IssueStep `json:"steps,omitempty"`
+	SDKMethod      string      `json:"sdkMethod,omitempty"`
+	RecoveryMethod string      `json:"recoveryMethod,omitempty"`
+	Kind           string      `json:"kind"`
+	Service        int         `json:"service"`
+	Connection     int         `json:"connection"`
+	Code           *int        `json:"code,omitempty"`
+	Since          time.Time   `json:"since"`
+	RecoveredAt    *time.Time  `json:"recoveredAt,omitempty"`
 }
 
 type Event struct {
-	Issue     *SDKIssue    `json:"issue,omitempty"`
-	Sample    *AudioSample `json:"audioSample,omitempty"`
-	RemoteUID uint64       `json:"remoteUid,omitempty"`
-	SDK       *SDKStats    `json:"sdk,omitempty"`
-	Type      string       `json:"type"`
-	Host      string       `json:"host"`
-	Process   string       `json:"process,omitempty"`
-	Channel   string       `json:"channel,omitempty"`
-	UID       uint64       `json:"uid,omitempty"`
-	PID       int          `json:"pid,omitempty"`
-	Message   string       `json:"message,omitempty"`
-	At        time.Time    `json:"at"`
-	Source    *int         `json:"source,omitempty"`
-	Bytes     uint64       `json:"bytes,omitempty"`
-	TX        uint64       `json:"tx,omitempty"`
-	RX        uint64       `json:"rx,omitempty"`
-	Snapshot  []Event      `json:"snapshot,omitempty"`
+	Quality   *QualityTotals `json:"quality,omitempty"`
+	Issue     *SDKIssue      `json:"issue,omitempty"`
+	Sample    *AudioSample   `json:"audioSample,omitempty"`
+	RemoteUID uint64         `json:"remoteUid,omitempty"`
+	SDK       *SDKStats      `json:"sdk,omitempty"`
+	Type      string         `json:"type"`
+	Host      string         `json:"host"`
+	Process   string         `json:"process,omitempty"`
+	Channel   string         `json:"channel,omitempty"`
+	UID       uint64         `json:"uid,omitempty"`
+	PID       int            `json:"pid,omitempty"`
+	Message   string         `json:"message,omitempty"`
+	At        time.Time      `json:"at"`
+	Source    *int           `json:"source,omitempty"`
+	Bytes     uint64         `json:"bytes,omitempty"`
+	TX        uint64         `json:"tx,omitempty"`
+	RX        uint64         `json:"rx,omitempty"`
+	Snapshot  []Event        `json:"snapshot,omitempty"`
 }
 
 // LogSDKIssue prints only connection identifiers and the SDK reason, never the request config.

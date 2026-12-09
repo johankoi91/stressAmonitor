@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RTC 音频压测报告</title>
+<style id="rr-style">
+html { background: #0d1724; color-scheme: dark; }
+body { margin: 0 auto; max-width: 1400px; }
+button:enabled, .hostoption { cursor: pointer; }
+
+#rr{--bg:#0d1724;--panel:#142132;--edge:#2c3d52;--ink:#e7eff8;--mut:#a6b8cb;--mint:#71dfb6;--sky:#89baff;--amber:#efbb78;--grid:#304154;color-scheme:dark;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;border-radius:14px;overflow:hidden}
+#rr *{box-sizing:border-box}#rr h1,#rr h2,#rr h3,#rr p{margin:0}#rr .brandbar,#rr .row,#rr .actions,#rr .legend,#rr .meta{display:flex;align-items:center;flex-wrap:wrap;gap:10px}#rr .brandbar{padding:12px 22px;background:#101e2c;border-bottom:1px solid var(--edge);font-size:12px;color:var(--mut)}#rr .brand{display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:700;letter-spacing:.06em}#rr .brand i{width:6px;height:15px;background:var(--mint);border-radius:4px;box-shadow:8px 0 0 -1px var(--mint);margin-right:7px}#rr .sample{margin-left:auto;color:var(--amber)}#rr main{padding:22px;display:grid;gap:16px}#rr .row{justify-content:space-between}#rr .stack{display:grid;gap:4px}#rr .meta,#rr small,#rr .sub{font-size:12px;color:var(--mut)}#rr .meta{gap:6px 14px}#rr h1{font-size:25px;line-height:1.4;letter-spacing:-.035em;color:var(--ink)}#rr h2{font-size:16px;color:var(--ink);font-weight:650}#rr h3{font-size:13px;color:var(--ink);font-weight:600}#rr .actions{gap:6px}#rr button,#rr select{background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:7px;padding:7px 11px;font:inherit;font-size:12px}#rr button:hover,#rr select:hover{border-color:var(--mut)}#rr .primary{background:var(--mint);color:#0b2d24;border-color:var(--mint);font-weight:650}#rr :focus-visible{outline:2px solid var(--sky);outline-offset:2px}#rr .status{color:var(--mint);font-size:12px}#rr .summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:15px 0;background:var(--panel);border:1px solid var(--edge);border-radius:11px}#rr .summary>div{padding:0 18px}#rr .summary>div+div{border-left:1px solid var(--edge)}#rr .number{font:600 clamp(22px,3.5vw,32px)/1.4 Inter,system-ui,sans-serif;letter-spacing:-.045em;color:var(--ink)}#rr .number em{font:normal 12px/1.2 system-ui;margin-left:4px;color:var(--mut);letter-spacing:0}#rr .panel{background:var(--panel);border:1px solid var(--edge);border-radius:11px;overflow:hidden}#rr .pad{padding:14px 16px}#rr .rule{border-top:1px solid var(--edge)}#rr .seg{display:inline-flex;gap:2px;padding:3px;background:var(--bg);border-radius:8px;flex-wrap:wrap}#rr .seg button{background:transparent;color:var(--mut);border:0;padding:5px 9px}#rr .seg button[aria-pressed=true]{background:#2b4153;color:#c7f5e4}#rr .chart{width:100%;display:block;touch-action:pan-y;height:95px}#rr .chart.resource{height:108px}#rr .chart text{font:11px Inter,system-ui;fill:var(--mut)}#rr .legend{gap:10px;font-size:12px;color:var(--mut)}#rr .sw{display:inline-block;width:15px;border-top:2px solid;vertical-align:middle;margin-right:5px}#rr .readout{background:#182c37;padding:9px 16px;display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}#rr #rr-time{color:var(--mint);font-family:ui-monospace,monospace}#rr .wide{overflow-x:auto}#rr table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap;color:var(--ink)}#rr td,#rr th{padding:7px 13px;text-align:right;border-top:1px solid var(--edge)}#rr th{font-weight:500;color:var(--mut)}#rr th:first-child,#rr td:first-child{text-align:left}#rr .axisHead{margin-bottom:5px}#rr details summary{padding:12px 16px;font-weight:600}#rr .notice{color:var(--amber);font-size:12px}#rr [hidden]{display:none!important}
+@media(max-width:660px){#rr main{padding:12px;gap:10px}#rr .brandbar{padding:10px 12px}#rr .summary{grid-template-columns:repeat(2,1fr);row-gap:12px}#rr .summary>div:nth-child(3){border:0}#rr .pad{padding:10px}#rr .readout{padding:8px 10px}#rr .number{font-size:25px}#rr .row{gap:7px}#rr .legend{gap:7px}#rr .seg button{padding:6px 8px}}
+@media(pointer:coarse){#rr button,#rr select,#rr .seg button{min-height:44px}}
+
+#rr .plots{display:grid;grid-template-columns:minmax(0,1fr)}
+#rr .plot{min-width:0;padding:12px 16px;border-top:1px solid var(--edge)}
+#rr .plotheader{display:flex;justify-content:space-between;align-items:baseline;gap:7px}
+#rr .plotheader strong{font-size:18px;font-weight:600}
+#rr .plotheader small{font-weight:400;margin-left:4px}
+#rr .machine{color:var(--mint);font-family:ui-monospace,monospace}
+#rr .readout{justify-content:space-between}
+#rr .sectionkey{font-size:11px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase}
+@media(max-width:520px){#rr .plot{padding:10px}#rr .number{font-size:22px}}
+
+#rr #rr-result{display:grid;gap:16px}
+#rr fieldset{border:none;padding:0;margin:16px 0}
+#rr legend{font-size:14px;font-weight:600;margin-bottom:8px}
+#rr .hostlist{display:grid;gap:8px}
+#rr .hostoption{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--edge);border-radius:8px}
+#rr .hostoption:has(:checked){border-color:var(--mint);background:#163039}
+#rr .hostoption input{accent-color:var(--mint);width:17px;height:17px}
+#rr .hostoption .status{margin-left:auto}
+#rr .hostid{font-family:ui-monospace,monospace;font-weight:600;color:var(--ink)}
+#rr button:disabled{opacity:.45}
+
+#rr .plot { position: relative; }
+#rr .chart { cursor: crosshair; }
+#rr .chart-tip {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+  top: 39px;
+  max-width: calc(100% - 12px);
+  padding: 5px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 5px;
+  background: #091521;
+  color: var(--ink);
+  font-size: 12px;
+  box-shadow: 0 2px 8px #0005;
+}
+body { max-width: 1160px; }
+#rr .quality { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+#rr .quality h2 { margin-bottom: 12px; }
+#rr .audio { padding: 18px 20px; }
+#rr .health { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+#rr .health strong { display: block; font-size: 25px; line-height: 1.3; font-weight: 600; }
+#rr .health .ok { color: var(--mint); }
+#rr .health .warn { color: var(--amber); }
+#rr .audio details { border-top: 1px solid var(--edge); margin-top: 12px; }
+#rr .audio summary { padding: 10px 0 0; cursor: pointer; font-size: 13px; }
+#rr .audio li { margin: 6px 0; }
+#rr .quality table td { text-align: left; padding: 6px 0; }
+#rr .quality table td:last-child { text-align: right; font-size: 16px; font-weight: 600; }
+#rr .quality table tr:first-child td { border: 0; }
+#rr .audio p { color: var(--mut); margin-top: 10px; font-size: 12px; }
+#rr .event { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 9px; }
+#rr .incident { padding: 8px 0; border-bottom: 1px solid var(--edge); }
+#rr .incident small { display: block; margin-top: 3px; }
+#rr .volume-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+#rr .sectionkey { display: none; }
+@media(max-width:760px){ #rr .quality, #rr .volume-grid { grid-template-columns: 1fr; } }
+</style></head><body>
+<div id="rr" lang="zh-CN">
+<main>
+<div class="notice" role="status" hidden id="rr-note"></div>
+<section id="rr-setup" class="panel pad">
+<div class="meta">示例回放</div><h1>报告目标机器</h1><p class="sub">选择一台机器查看示例。</p>
+<fieldset><legend>示例机器</legend><div class="hostlist">
+<label class="hostoption"><input type="radio" name="report-target" value="rtc-core-01"><span class="stack"><span class="hostid">rtc-core-01</span><small>10.20.8.11</small></span><span class="status">示例数据</span></label>
+<label class="hostoption"><input type="radio" name="report-target" value="rtc-core-02"><span class="stack"><span class="hostid">rtc-core-02</span><small>10.20.8.12</small></span><span class="status">示例数据</span></label>
+</div></fieldset>
+<div class="row"><small id="rr-pending" aria-live="polite">请选择一台机器</small><div class="actions"><button class="primary" id="rr-preview" disabled>查看该机报告 →</button></div></div>
+</section>
+<div id="rr-result" hidden>
+
+<div class="row"><div class="stack"><h1>核心业务机压测报告</h1><div class="meta"><span id="rr-period"></span><span>UTC+8</span></div></div><div class="actions"><button id="rr-back">返回选择机器</button><button class="primary" id="rr-save">保存完整报告 ↓</button></div></div>
+
+<section class="summary" aria-label="任务摘要"><div><small>压测总时长</small><div class="number" id="rr-duration"></div><small>含启动与收尾</small></div><div><small>峰值在线人数</small><div class="number" id="rr-pu"></div><small>按实际连接统计</small></div><div><small>峰值活跃频道</small><div class="number" id="rr-pc"></div><small>跨机器去重</small></div><div><small>CPU 峰值</small><div class="number" id="rr-peak"></div><small id="rr-peaktime"></small></div></section>
+<div id="rr-quality" class="quality" hidden>
+<section class="panel audio">
+  <h2>整场音频质量</h2>
+  <table aria-label="整场音频质量指标"><tbody>
+    <tr><td>音频发送码率 <small>全场平均总码率</small></td><td>4.8 Mbps</td></tr>
+    <tr><td>上行网络丢包率</td><td>0.33%</td></tr>
+    <tr><td>下行网络丢包率 <small>音频帧丢失率</small></td><td>1.00%</td></tr>
+    <tr><td>RTT（P95，第 95 百分位）<br><small style="white-space:normal;display:block">约 95% 的有效采样中，从发送端到接收端的单向网络延迟不超过此值。</small></td><td>426 ms</td></tr>
+    <tr><td>音频卡顿率 <small>SDK 口径</small></td><td>0.50%</td></tr>
+  </tbody></table>
+  <details><summary>查看统计口径与覆盖范围</summary>
+    <p>接收质量覆盖 1,076 / 1,080 路应订阅音频。丢包率按有效采样时长加权，RTT 取有效接收样本的 P95，卡顿率取各有效接收流最后一次累计卡顿率的均值。</p>
+  </details>
+</section>
+<section class="panel audio">
+  <h2>订阅与连接</h2>
+  <div class="health">
+    <div><small>订阅成功率</small><strong class="ok">99.6%</strong></div>
+    <div><small>结束时未恢复</small><strong class="warn" id="rr-unresolved"></strong></div>
+  </div>
+  <p>应订阅 1,080 路，成功 1,076 路，超时 4 路。</p>
+  <p id="rr-incident-count"></p>
+  <details><summary id="rr-incident-title">查看中断</summary>
+    <p><label><input type="checkbox" id="rr-only-unresolved"> 只看结束时未恢复</label></p>
+    <div id="rr-incidents"></div>
+    <nav class="event" aria-label="中断清单分页" id="rr-incident-pages">
+      <button id="rr-prev">上一页</button><span role="status" id="rr-page-info"></span><button id="rr-next">下一页</button>
+    </nav>
+    <p>按异常时间倒序排列。点击时间可回看对应的资源和负载。</p>
+  </details>
+</section>
+</div>
+<section class="panel" aria-label="目标机器资源">
+<div class="row pad"><h2 id="rr-resource-title">目标机器资源</h2><small id="rr-spacing"></small></div>
+<div class="readout"><span>采样时刻 <time id="rr-time"></time></span><small>移动指针或轻点曲线查看采样</small><span id="rr-count"></span></div>
+<div class="plots" id="rr-resources"></div>
+</section>
+<section class="panel" aria-label="全场压测规模"><div class="row pad"><h2>全场压测规模</h2><small>在线人数按已连接用户统计，频道跨节点去重</small></div><div class="plots volume-grid" id="rr-volume"></div></section>
+</div></main></div>
+<script type="application/json" id="rr-archive">null</script>
+<script id="rr-code">
+(()=>{
+const root=document.getElementById('rr'), el=k=>root.querySelector('#rr-'+k);
+const hosts={'rtc-core-01':'10.20.8.11','rtc-core-02':'10.20.8.12'};
+const metrics=[
+ {key:'cpu',label:'CPU 使用率',unit:'%',limit:100,color:'#71dfb6'},
+ {key:'mem',label:'已用内存',unit:'GiB',limit:16,color:'#b9aeff'},
+ {key:'tx',label:'TX（整机发送带宽）',unit:'Mbps',limit:200,color:'#89baff'},
+ {key:'rx',label:'RX（整机接收带宽）',unit:'Mbps',limit:200,color:'#efbb78'},
+ {key:'channels',label:'活跃频道',unit:'个',limit:120,color:'#86cddd',step:true},
+ {key:'users',label:'在线人数',unit:'人',limit:1200,color:'#a8d9b6',step:true}
+];
+const fmt=n=>n.toLocaleString('en-US'), round=n=>Math.round(n*10)/10;
+const time=i=>new Date(Date.UTC(2026,11,2,14,0,i*10)).toISOString().slice(11,19);
+function example(i,host){
+ const second=host==='rtc-core-02';
+ const t=i/6, level=t<6?t/6:t<26?1:Math.max(0,(30-t)/4), channels=Math.round(120*level);
+ const users=Math.round(channels*(t<7?7+3*Math.min(1,t/7):10));
+ const ripple=(Math.sin(i*.47)*2+Math.sin(i*1.63)*1.3)*level;
+ const spike=Math.exp(-Math.pow((t-17)/1.1,2))*level;
+ return {time:time(i),channels,users,
+   cpu:round(7+level*(second?45:58)+ripple+spike*(second?8:18)),
+   mem:round(2.1+level*(second?5.8:7.3)+ripple*.04),
+   tx:round(1+level*(second?81:97)+ripple*1.6+spike*10),
+   rx:round(2+level*(second?150:169)+ripple*2+spike*12)};
+}
+const createReport=host=>({format:'rtc-core-review-v3',example:true,start:'2026-12-02T14:00:00+08:00',end:'2026-12-02T14:30:00+08:00',intervalSeconds:10,host,ip:hosts[host],units:Object.fromEntries(metrics.map(m=>[m.key,m.unit])),samples:Array.from({length:181},(_,i)=>example(i,host))});
+// A local report carries absolute sample times. Earlier design previews used clock times.
+const epoch = text => typeof text === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/.test(text) ? Date.parse(text) : NaN;
+function readReport(data) {
+ if (!data || !['rtc-host-report-v1','rtc-core-review-v3','rtc-core-review-v2'].includes(data.format)) throw Error('无法识别报告格式');
+ const legacy = data.format !== 'rtc-host-report-v1';
+ const start = epoch(data.start), end = epoch(data.end);
+ if (!Number.isFinite(start) || !Number.isFinite(end) || end < start || typeof data.host !== 'string' || !data.host.trim() ||
+     (data.ip != null && typeof data.ip !== 'string') || !Array.isArray(data.samples) || !data.samples.length) throw Error('报告头或采样列表无效');
+ if (!(Number.isFinite(data.intervalSeconds) && data.intervalSeconds > 0)) throw Error('采样间隔无效');
+ let previous = -Infinity;
+ const samples = data.samples.map((row, i) => {
+   const when = legacy ? start + i * data.intervalSeconds * 1000 : epoch(row.time);
+   if (!Number.isFinite(when) || when <= previous || when < start || when > end) throw Error('采样时间无效');
+   previous = when;
+   const sample = {time: new Date(when).toISOString()};
+   for (const metric of metrics) {
+     const value = row[metric.key];
+     if (value !== null && !(Number.isFinite(value) && value >= 0 && (!metric.step || Number.isSafeInteger(value)))) throw Error('采样值无效');
+     sample[metric.key] = value;
+   }
+   return sample;
+ });
+ return {format:'rtc-host-report-v1',host:data.host,ip:data.ip || '',hostName:typeof data.hostName==='string'?data.hostName:'',state:typeof data.state==='string'?data.state:'',id:typeof data.id==='string'?data.id:'',name:typeof data.name==='string'?data.name:'',error:typeof data.error==='string'?data.error:'',example:data.example === true,start:data.start,end:data.end,intervalSeconds:data.intervalSeconds,samples};
+}
+const clock = (ts, full=false) => new Date(Number(ts)+8*3600000).toISOString().slice(full?0:11,19).replace('T',' ');
+const formatted = n => n === null ? '—' : fmt(n);
+let previewQuality = false;
+let report = null, cursor = 0, times = [], startMs, endMs;
+let hostReports = [], plots = [];
+const chartState = new Map();
+function resourceTitle(host) {
+ const address = host.ip || (hostReports.length > 1 ? host.host : '');
+ return address ? '目标机器资源 · ' + address : '目标机器资源';
+}
+function mountPlots() {
+ el('resources').replaceChildren();
+ el('volume').replaceChildren();
+ chartState.clear();
+ plots = [];
+ function tileFor(metric, container, rows, id) {
+   const m = {...metric, id, rows};
+   plots.push(m);
+   const tile=document.createElement('div');
+   tile.className='plot';
+   tile.innerHTML='<div class="plotheader"><h3>'+m.label+'</h3><strong><span id="rr-value-'+m.id+'"></span><small>'+m.unit+'</small></strong></div><svg role="img" tabindex="0" class="chart" id="rr-plot-'+m.id+'"></svg><span class="chart-tip" hidden></span>';
+   container.append(tile);
+ }
+ for (const [i,host] of hostReports.entries()) {
+   const group=document.createElement('section');
+   group.className='plots';
+   if (i === 0) {
+     el('resource-title').textContent = resourceTitle(host);
+   } else {
+     const title = document.createElement('h2');
+     title.className = 'pad';
+     title.textContent = resourceTitle(host);
+     group.append(title);
+   }
+   el('resources').append(group);
+   const byTime=new Map(host.samples.map(row=>[epoch(row.time),row]));
+   const rows=times.map(at=>byTime.get(at) || {});
+   for(const m of metrics.filter(item=>!item.step)) tileFor(m,group,rows,i+'-'+m.key);
+ }
+ for(const m of metrics.filter(item=>item.step)) tileFor(m,el('volume'),report.samples,m.key);
+}
+function nearestSample(target) {
+ let lo=0, hi=times.length-1;
+ while(lo<hi) {
+   const mid=Math.floor((lo+hi)/2);
+   if(times[mid]<target) lo=mid+1; else hi=mid;
+ }
+ return lo>0 && target-times[lo-1]<times[lo]-target ? lo-1 : lo;
+}
+function plot(m) {
+ const svg=el('plot-'+m.id), rows=m.rows;
+ const width=Math.max(180,svg.getBoundingClientRect().width || 440);
+ const left=49, right=29, top=10, bottom=76;
+ const peak=rows.reduce((v,r)=>Math.max(v,r[m.key] ?? 0),0);
+ const limit=Math.max(m.limit,Math.ceil(peak/2)*2), span=Math.max(1,endMs-startMs);
+ const x=ts=>left+(width-left-right)*(ts-startMs)/span;
+ const y=v=>bottom-(bottom-top)*v/limit;
+ svg.setAttribute('viewBox','0 0 '+width+' 95');
+ let marks='';
+ for(const fraction of [0,.5,1]) {
+   const v=limit*fraction;
+   marks+='<line x1="'+left+'" x2="'+(width-right)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#304154"/><text x="'+(left-5)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fmt(v)+'</text>';
+ }
+ const ticks=endMs===startMs?0:(width<350?2:3);
+ for(let i=0;i<=ticks;i++) {
+   const ts=startMs+span*i/(ticks||1);
+   marks+='<text x="'+x(ts)+'" y="92" text-anchor="middle">'+clock(ts)+'</text>';
+ }
+ let path='', connected=false, dots='';
+ rows.forEach((sample,i)=>{
+   const value=sample[m.key];
+   if(value==null){connected=false;return;}
+   const cx=x(times[i]),cy=y(value);
+   path+=connected ? (m.step?' H'+cx+' V'+cy:' L'+cx+' '+cy) : ' M'+cx+' '+cy;
+   if(!connected && rows[i+1]?.[m.key]==null) dots+='<circle cx="'+cx+'" cy="'+cy+'" r="2" fill="'+m.color+'"/>';
+   connected=true;
+ });
+ svg.innerHTML=marks+'<path d="'+path+'" fill="none" stroke="'+m.color+'" stroke-width="2"/>'+dots+
+   '<line class="cursor" y1="4" y2="'+bottom+'" stroke="#d4e4eb" stroke-dasharray="3 4"/><circle class="point" r="3.5" fill="'+m.color+'" stroke="#142132"/>';
+ chartState.set(m.id,{svg,x,y,line:svg.querySelector('.cursor'),point:svg.querySelector('.point')});
+ const tip = svg.nextElementSibling;
+ tip.hidden = true;
+ function showSample(index) {
+   if (cursor !== index) {
+     cursor = index;
+     draw();
+   }
+   const value = rows[cursor][m.key];
+   tip.textContent = clock(times[cursor]) + ' · ' + m.label + ' ' +
+     (value == null ? '无采样' : formatted(value) + ' ' + m.unit);
+   tip.hidden = false;
+   const tile = svg.parentElement.getBoundingClientRect();
+   const anchor = new DOMPoint(x(times[cursor]), 0).matrixTransform(svg.getScreenCTM()).x - tile.left;
+   const offset = anchor + tip.offsetWidth + 8 < tile.width ? anchor + 8 : anchor - tip.offsetWidth - 8;
+   tip.style.left = Math.max(6, offset) + 'px';
+ }
+ function inspect(event) {
+   const local = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+   const ratio = Math.max(0, Math.min(1, (local.x - left) / (width - left - right)));
+   showSample(nearestSample(startMs + span * ratio));
+ }
+ svg.onpointermove = event => { if (event.pointerType !== 'touch') inspect(event); };
+ svg.onclick = inspect;
+ svg.onpointerleave = svg.onblur = () => { tip.hidden = true; };
+ svg.onkeydown = event => {
+   if (event.key === 'Escape') { tip.hidden = true; return; }
+   if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+   event.preventDefault();
+   const step = event.key === 'ArrowLeft' ? -1 : 1;
+   showSample(Math.max(0, Math.min(times.length - 1, cursor + step)));
+ };
+}
+function draw() {
+ const row=report.samples[cursor], stamp=clock(times[cursor]);
+ el('time').textContent=stamp;
+ el('count').textContent='全场 '+formatted(row.channels)+' 个频道　·　'+formatted(row.users)+' 人在线';
+ for(const m of plots){
+   const {svg,x,y,line,point}=chartState.get(m.id);
+   const value=m.rows[cursor][m.key] ?? null, cx=x(times[cursor]);
+   line.setAttribute('x1',cx); line.setAttribute('x2',cx);
+   point.setAttribute('cx',cx); point.setAttribute('cy',y(value??0));
+   point.style.display=value===null?'none':'';
+   el('value-'+m.id).textContent=formatted(value);
+   svg.setAttribute('aria-label',m.label+'，'+stamp+'，'+formatted(value)+m.unit);
+ }
+}
+function renderCharts(){plots.forEach(plot);draw();}
+function refresh(nextReport, initialIndex=0) {
+ const sources=nextReport.format==='rtc-task-report-v1' ? nextReport.hosts : [nextReport];
+ if(!Array.isArray(sources) || !sources.length)throw Error('报告缺少目标机器');
+ const parsed=sources.map(readReport);
+ const globalSamples=new Map();
+ for(const host of parsed) for(const row of host.samples) globalSamples.set(epoch(row.time),row);
+ previewQuality=nextReport.demoQuality==='audio-load-preview' && parsed.every(host=>host.example);
+ el('quality').hidden=!previewQuality;
+ hostReports=parsed;
+ times=[...globalSamples.keys()].sort((a,b)=>a-b);
+ report={...parsed[0],samples:times.map(at=>globalSamples.get(at)),
+   end:parsed.reduce((last,host)=>epoch(host.end)>epoch(last)?host.end:last,parsed[0].end)};
+ mountPlots();
+ startMs=epoch(report.start); endMs=epoch(report.end);
+ if (previewQuality) {
+   el('only-unresolved').checked=false;
+   renderIncidents(1);
+ }
+ cursor=Math.min(times.length-1,Math.max(0,Number.isSafeInteger(initialIndex)?initialIndex:0));
+ el('result').hidden=false;
+ if(el('setup'))el('setup').hidden=true;
+ el('result').querySelector('h1').textContent=report.name ? report.name+' · 压测报告' : '核心业务机压测报告';
+ if (report.error) note(report.error);
+ else if (report.state==='interrupted') note('采样中断，数据截至最后一条记录。');
+ el('period').textContent=clock(startMs,true)+' 启动 → '+clock(endMs,true)+' 结束';
+ el('spacing').textContent='每 '+report.intervalSeconds+' 秒采样';
+ const seconds=(endMs-startMs)/1000;
+ el('duration').textContent=seconds%60===0 ? seconds/60+' 分钟' : Math.floor(seconds/60)+' 分 '+round(seconds%60)+' 秒';
+ for(const [key,id,unit] of [['users','pu','人'],['channels','pc','个'],['cpu','peak','%']]){
+   let peak=null, peakHost='';
+   for(const host of (key==='cpu'?hostReports:[report])){
+     for(const row of host.samples) if(row[key]!==null && (!peak || row[key]>peak[key])){
+       peak=row;peakHost=host.hostName || host.host;
+     }
+   }
+   el(id).innerHTML=formatted(peak?.[key]??null)+'<em>'+unit+'</em>';
+   if(key==='cpu')el('peaktime').textContent=peak?peakHost+' · '+clock(epoch(peak.time)):'无 CPU 采样';
+ }
+ renderCharts();
+}
+function note(text){el('note').hidden=false;el('note').textContent=text;}
+// Synthetic interruptions in the 30-minute demonstration task, newest first.
+const incidents = Array.from({length: 23}, (_, i) => ({
+ offset: 1790 - 60 * i,
+ duration: i < 2 ? null : 4 + i % 7,
+ channel: String(10001 + Math.floor((i % 8) / 4)),
+ uid: String(2001 + i % 4)
+}));
+const pageSize = 10;
+let incidentPage = 1;
+function renderIncidents(page) {
+ const unresolved = incidents.filter(event => event.duration === null);
+ const events = el('only-unresolved').checked ? unresolved : incidents;
+ const pages = Math.ceil(events.length / pageSize);
+ incidentPage = Math.max(1, Math.min(page, pages));
+ const first = (incidentPage - 1) * pageSize;
+ const connections = new Set(incidents.map(event => event.channel + '/' + event.uid)).size;
+ el('unresolved').textContent = unresolved.length + ' 次';
+ el('incident-count').textContent = connections + ' 个连接发生 ' + incidents.length + ' 次中断，其中 ' + (incidents.length - unresolved.length) + ' 次已恢复。';
+ el('incident-title').textContent = '查看 ' + incidents.length + ' 次中断';
+ el('incidents').replaceChildren(...events.slice(first, first + pageSize).map(event => {
+   const at = startMs + event.offset * 1000;
+   const row = document.createElement('div');
+   row.className = 'incident';
+   const button = document.createElement('button');
+   button.textContent = clock(at);
+   button.onclick = () => {
+     cursor = nearestSample(at);
+     draw();
+     const chart = el('resources').querySelector('.chart');
+     chart.focus({preventScroll:true});
+     chart.scrollIntoView({block:'center'});
+   };
+   const status = event.duration === null
+     ? '结束时未恢复 · 已持续 ' + (endMs - at) / 1000 + ' 秒'
+     : clock(at + event.duration * 1000) + ' 恢复 · 中断 ' + event.duration + ' 秒';
+   const identity = document.createElement('small');
+   identity.textContent = '频道号 ' + event.channel + '　·　UID ' + event.uid;
+   row.append(button, '　' + status, identity);
+   return row;
+ }));
+ if (!events.length) el('incidents').textContent = '没有符合条件的中断记录';
+ el('incident-pages').hidden = pages <= 1;
+ el('page-info').textContent = '第 ' + incidentPage + ' / ' + pages + ' 页';
+ el('prev').disabled = incidentPage <= 1;
+ el('next').disabled = incidentPage >= pages;
+}
+el('prev').onclick = () => renderIncidents(incidentPage - 1);
+el('next').onclick = () => renderIncidents(incidentPage + 1);
+el('only-unresolved').onchange = () => renderIncidents(1);
+const cleanRoot=root.cloneNode(true);cleanRoot.querySelector('#rr-note').hidden=true;cleanRoot.querySelector('#rr-note').textContent='';
+cleanRoot.querySelector('#rr-setup')?.remove();
+cleanRoot.querySelector('#rr-back')?.remove();
+cleanRoot.querySelector('#rr-result').hidden=false;
+if(el('setup')){
+ let selected='';
+ el('setup').onchange=event=>{
+   selected=event.target.value;
+   el('pending').textContent='本次报告目标：'+selected+' · '+hosts[selected];
+   el('preview').disabled=!Object.hasOwn(hosts,selected);
+ };
+ el('preview').onclick=()=>{
+   if(!Object.hasOwn(hosts,selected))return;
+   el('note').hidden=true;refresh(createReport(selected),102);
+ };
+ el('back').onclick=()=>{
+   el('note').hidden=true;el('result').hidden=true;el('setup').hidden=false;
+ };
+}
+el('save').onclick=()=>{
+ const archive=hostReports.length>1 ? {format:'rtc-task-report-v1',hosts:hostReports} : hostReports[0];
+ const payload=JSON.stringify({...archive,...(previewQuality?{demoQuality:'audio-load-preview'}:{}),viewIndex:cursor}).replace(/</g,'\\u003c');
+ const doc='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RTC 音频压测报告</title>'+document.getElementById('rr-style').outerHTML+cleanRoot.outerHTML+'<script type="application/json" id="rr-archive">'+payload+'</scr'+'ipt>'+document.getElementById('rr-code').outerHTML+'</html>';
+ const url=URL.createObjectURL(new Blob([doc],{type:'text/html;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=(hostReports.length>1 ? report.id || '多机' : report.host).replace(/[^a-z0-9._\-\u4e00-\u9fff]/gi,'_')+'-'+clock(startMs,true).replace(/[^0-9]/g,'')+'-压测报告.html';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);note('完整报告已生成，可用浏览器打开下载文件并离线回放。');
+};
+try{
+ const embedded=JSON.parse(document.getElementById('rr-archive').textContent);
+ if(embedded){el('back')?.remove();refresh(embedded,embedded.viewIndex);}
+ else {
+   el('back')?.remove();
+   refresh({format:'rtc-task-report-v1',demoQuality:'audio-load-preview',hosts:Object.keys(hosts).map(host=>({...createReport(host),name:'音频并发任务（示例）'}))},102);
+ }
+}catch{note('报告中的采样数据无效。');}
+new ResizeObserver(()=>{if(report && !el('result').hidden)renderCharts();}).observe(el('resources'));
+})();
+</script></body></html>

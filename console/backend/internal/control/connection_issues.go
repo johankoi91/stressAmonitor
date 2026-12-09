@@ -22,9 +22,6 @@ type ConnectionIssue struct {
 func (r *runState) recordIssue(key string, e worker.Event, printLog bool) {
 	old, exists := r.connectionIssues[key]
 	// A delayed SDK callback is more specific than a timeout inferred by the center.
-	if exists && old.Kind != "timeout" && !e.At.After(old.At) {
-		return
-	}
 	if r.connectionIssues == nil {
 		r.connectionIssues = map[string]ConnectionIssue{}
 	}
@@ -37,6 +34,12 @@ func (r *runState) recordIssue(key string, e worker.Event, printLog bool) {
 			row.Node, row.Address = hp.TargetNode(), hp.NodeAddress
 			break
 		}
+	}
+	if r.report != nil {
+		r.report.evidence.incident(row)
+	}
+	if exists && old.Kind != "timeout" && !e.At.After(old.At) {
+		return
 	}
 	r.connectionIssues[key] = row
 	if printLog {

@@ -16,6 +16,9 @@ import (
 )
 
 type SDKStats struct {
+	DecodedFrames       uint64 `json:"decodedFrames"`
+	DecodedBytes        uint64 `json:"decodedBytes"`
+	AudioFrozenEvents   uint64 `json:"audioFrozenEvents"`
 	WarmupSent          uint64 `json:"warmupSent"`
 	WarmupReceived      uint64 `json:"warmupReceived"`
 	SendMode            string `json:"sendMode,omitempty"`
@@ -94,7 +97,10 @@ func (c *sdkChild) stop() {
 	<-c.done
 }
 
-func runSDKProcesses(ctx context.Context, cancel context.CancelFunc, request Request, events *emitter, control <-chan Command) error {
+func runSDKProcesses(ctx context.Context, cancel context.CancelFunc, request Request, events *emitter, control <-chan Command) (runErr error) {
+	if !scenario.ValidID(request.Plan.Host) {
+		return errors.New("Worker 节点角色无效")
+	}
 	dir := filepath.Join(request.WorkDir, "console-runs", request.TaskID, request.Plan.Host)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return err
@@ -116,6 +122,9 @@ func runSDKProcesses(ctx context.Context, cancel context.CancelFunc, request Req
 			go func(child *sdkChild) { defer group.Done(); child.stop() }(child)
 		}
 		group.Wait()
+		if err := cleanSDKLogs(dir); err != nil {
+			runErr = errors.Join(runErr, fmt.Errorf("节点 %s 清理 SDK 日志失败: %w", request.Plan.Host, err))
+		}
 		events.send(Event{Type: "stopped", Message: "Go SDK 压测进程已退出"})
 	}()
 	for _, process := range request.Plan.Processes {

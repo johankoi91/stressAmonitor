@@ -12,6 +12,7 @@ import (
 
 	"rtcstress/internal/monitor"
 	"rtcstress/internal/scenario"
+	"rtcstress/internal/worker"
 )
 
 type reportTestTransport struct {
@@ -71,6 +72,12 @@ func TestReportCapturesTargetAndSurvivesRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 	eventually(t, func() bool { v, _ := manager.Get(task.ID); return v.State == "running" })
+	// Simulate a real worker's cumulative report delivered before shutdown.
+	manager.mu.Lock()
+	run := manager.tasks[task.ID]
+	manager.mu.Unlock()
+	proc := task.Plan.Hosts[0].Processes[0]
+	manager.event(run, worker.Event{Type: "report_quality", Host: task.Plan.Hosts[0].Host, Process: proc.ID, At: time.Now(), Quality: &worker.QualityTotals{Delay: map[int]int64{437: 1}, Final: true}})
 	if err = manager.Stop(task.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -94,11 +101,15 @@ func TestReportCapturesTargetAndSurvivesRestart(t *testing.T) {
 	w = httptest.NewRecorder()
 	handler.ServeHTTP(w, httptest.NewRequest("GET", "/api/reports/"+task.ID, nil))
 	var report struct {
+		Quality *audioReport `json:"quality"`
 		reportHeader
 		Samples []reportSample
 	}
 	if err = json.Unmarshal(w.Body.Bytes(), &report); err != nil {
 		t.Fatal(err)
+	}
+	if report.Quality == nil || report.Quality.DelayP95 == nil || *report.Quality.DelayP95 != 437 {
+		t.Fatalf("missing archived quality: %+v", report.Quality)
 	}
 	if w.Code != 200 || report.Host != "A" || report.State != "stopped" || report.IP != "127.0.0.1" || len(report.Samples) < 2 || report.End == nil || strings.Contains(w.Body.String(), config.Token) {
 		t.Fatalf("invalid archived report: %s", w.Body)

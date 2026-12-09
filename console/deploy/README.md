@@ -1,6 +1,6 @@
 # 构建与部署入口
 
-中心与 Agent 共用发布镜像 `rtc-stress-console:1.0-20261201-clean-defaults`。完整离线发布目录为 `console/dist/releases/1.0-20261201-clean-defaults/`。
+中心与 Agent 共用发布镜像 `rtc-stress-console:1.0-20261209-bandwidth-labels`。完整离线发布目录为 `console/dist/releases/1.0-20261209-bandwidth-labels/`。
 
 - [部署说明](../docs/deployment.md)：离线导入、角色配置、启动、数据与升级。
 - 从[控制台 README](../README.md) 了解如何配置场景、启动任务和导出报告。

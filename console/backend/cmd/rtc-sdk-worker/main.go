@@ -3,7 +3,6 @@
 package main
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -47,39 +46,38 @@ func (e *emitter) send(event worker.Event) {
 }
 
 type remoteStream struct {
+	quality    worker.StreamObservation
 	traced     atomic.Int64
 	source     int
-	sampled    atomic.Uint32
 	received   atomic.Bool
+	wireBytes  atomic.Int64
+	frozen     atomic.Bool
 	lastPacket atomic.Int64
 	bitrate    atomic.Int64
 }
 type connection struct {
-	warmupSent      atomic.Uint64
-	warmupReceived  atomic.Uint64
-	turnCount       int
-	gate            *worker.AudioTurnGate
-	speaking        atomic.Bool
-	trackStarts     atomic.Uint64
-	trackStops      atomic.Uint64
-	encodedSent     atomic.Uint64
-	framesSent      atomic.Uint64
-	mediaMicros     atomic.Uint64
-	matched         atomic.Uint64
-	mismatched      atomic.Uint64
-	plan            scenario.Connection
-	opusPacketUS    atomic.Int64
-	codecType       atomic.Int64
-	encodedChannels atomic.Int64
-	rtc             *sdk.RtcConnection
-	peers           map[string]*remoteStream
-	material        atomic.Uint64
-	sent            atomic.Uint64
-	rx              atomic.Uint64
-	packets         atomic.Uint64
-	errors          atomic.Uint64
-	bitrate         atomic.Int64
-	published       atomic.Bool
+	senderQuality worker.SenderObservation
+	warmupSent    atomic.Uint64
+	turnCount     int
+	gate          *worker.AudioTurnGate
+	speaking      atomic.Bool
+	trackStarts   atomic.Uint64
+	trackStops    atomic.Uint64
+	encodedSent   atomic.Uint64
+	framesSent    atomic.Uint64
+	mediaMicros   atomic.Uint64
+	plan          scenario.Connection
+	rtc           *sdk.RtcConnection
+	peers         map[string]*remoteStream
+	material      atomic.Uint64
+	sent          atomic.Uint64
+	rx            atomic.Uint64
+	decodedFrames atomic.Uint64
+	decodedBytes  atomic.Uint64
+	frozenEvents  atomic.Uint64
+	errors        atomic.Uint64
+	bitrate       atomic.Int64
+	published     atomic.Bool
 }
 
 func main() {
@@ -131,6 +129,11 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 		audioScenario = sdk.AudioScenarioDefault
 	}
 	var sampler audioSampler
+	var quality *worker.QualityCollector
+	if len(cfg.ReportNodeIDs) > 0 {
+		quality = worker.NewQualityCollector()
+		defer func() { events.send(worker.Event{Type: "report_quality", Quality: quality.Snapshot(true)}) }()
+	}
 	var epoch atomic.Int64
 	failures := make(chan error, 1)
 	fail := func(err error) {
@@ -182,7 +185,6 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 	files := cfg.MaterialFiles()
 	sources := make([][]byte, len(files))
 	encoded := make([]*worker.OpusAudio, len(files))
-	fingerprints := make([]map[[32]byte]struct{}, len(files))
 	if cfg.AudioInputMode == "opus" {
 		for i := range files {
 			audio, err := worker.ReadOpus(files[i], request.WorkDir)
@@ -190,10 +192,7 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 				return err
 			}
 			encoded[i] = audio
-			fingerprints[i] = map[[32]byte]struct{}{}
-			for _, packet := range audio.Packets {
-				fingerprints[i][sha256.Sum256(packet)] = struct{}{}
-			}
+
 		}
 	}
 	if request.Plan.HasPublishers() && cfg.AudioInputMode != "opus" {
@@ -295,14 +294,23 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 					}
 					detail.Since = outage.Since
 				}
+				if quality != nil && joined {
+					if outage != nil {
+						detail.Steps = outage.Steps
+					}
+					detail.Steps = append(detail.Steps, worker.IssueStep{At: time.Now().UTC(), Method: method, Code: reason})
+				}
 				outage = &detail
 				events.send(worker.Event{Type: "sdk_issue", Channel: user.Channel, UID: user.UID, Issue: &detail})
 			}
-			connected := func(method string) {
+			connected := func(method string, reason int) {
 				issueMu.Lock()
 				defer issueMu.Unlock()
 				if ctx.Err() != nil {
 					return
+				}
+				if !joined && quality != nil {
+					quality.Join(user.Channel)
 				}
 				joined = true
 				if outage != nil {
@@ -310,6 +318,9 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 					now := time.Now().UTC()
 					resolved.RecoveredAt = &now
 					resolved.RecoveryMethod = method
+					if len(resolved.Steps) > 0 {
+						resolved.Steps = append(resolved.Steps, worker.IssueStep{At: now, Method: method, Code: &reason})
+					}
 					events.send(worker.Event{Type: "sdk_issue", Channel: user.Channel, UID: user.UID, Issue: &resolved})
 					outage = nil
 				}
@@ -321,7 +332,7 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 			if publisher {
 				role = sdk.ClientRoleBroadcaster
 			}
-			connectionConfig := &sdk.RtcConnectionConfig{AutoSubscribeAudio: true, AutoSubscribeVideo: true, EnableAudioRecordingOrPlayout: false, ClientRole: role, ChannelProfile: sdk.ChannelProfileLiveBroadcasting, ChannelType: sdk.ChannelTypeStandard, AudioRecvEncodedFrame: true}
+			connectionConfig := &sdk.RtcConnectionConfig{AutoSubscribeAudio: true, AutoSubscribeVideo: true, EnableAudioRecordingOrPlayout: true, ClientRole: role, ChannelProfile: sdk.ChannelProfileLiveBroadcasting, ChannelType: sdk.ChannelTypeStandard, AudioRecvEncodedFrame: false}
 			publishConfig := sdk.NewRtcConPublishConfig()
 			publishConfig.IsPublishAudio = publisher
 			publishConfig.IsPublishVideo = false
@@ -359,8 +370,8 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 				return fmt.Errorf("configure PCM buffer %s/%d", user.Channel, user.UID)
 			}
 			if ret := rtc.RegisterObserver(&sdk.RtcConnectionObserver{
-				OnConnected:   func(_ *sdk.RtcConnection, _ *sdk.RtcConnectionInfo, _ int) { connected("OnConnected") },
-				OnReconnected: func(_ *sdk.RtcConnection, _ *sdk.RtcConnectionInfo, _ int) { connected("OnReconnected") },
+				OnConnected:   func(_ *sdk.RtcConnection, _ *sdk.RtcConnectionInfo, code int) { connected("OnConnected", code) },
+				OnReconnected: func(_ *sdk.RtcConnection, _ *sdk.RtcConnectionInfo, code int) { connected("OnReconnected", code) },
 				OnReconnecting: func(_ *sdk.RtcConnection, _ *sdk.RtcConnectionInfo, code int) {
 					reportIssue("reconnecting", "OnReconnecting", &code)
 				},
@@ -379,14 +390,49 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 				return fmt.Errorf("register connection observer: %d", ret)
 			}
 			if ret := rtc.RegisterLocalUserObserver(&sdk.LocalUserObserver{
+				OnUserAudioTrackSubscribed: func(_ *sdk.LocalUser, uid string, _ *sdk.RemoteAudioTrack) {
+					if peer := state.peers[uid]; quality != nil && peer != nil {
+						quality.Subscribe(&peer.quality)
+					}
+				},
+				OnUserAudioTrackStateChanged: func(_ *sdk.LocalUser, uid string, _ *sdk.RemoteAudioTrack, status, _, _ int) {
+					if peer := state.peers[uid]; peer != nil {
+						const frozen = 3 // REMOTE_AUDIO_STATE_FROZEN
+						if previous := peer.frozen.Swap(status == frozen); !previous && status == frozen {
+							state.frozenEvents.Add(1)
+						}
+					}
+				},
+				OnAudioTrackPublishSuccess: func(_ *sdk.LocalUser, _ *sdk.LocalAudioTrack) {
+					if quality != nil && publisher {
+						quality.Publish(user.Channel, &state.senderQuality)
+					}
+				},
 				OnLocalAudioTrackStatistics: func(_ *sdk.LocalUser, stats *sdk.LocalAudioTrackStats) {
+					if quality != nil && publisher {
+						quality.Local(&state.senderQuality, time.Now(), int(stats.TxAudioKbps), stats.TxPacketLossRate)
+					}
 					state.bitrate.Store(int64(stats.TxAudioKbps))
 					sampler.local(user.Channel, user.UID, stats)
 				},
 				OnRemoteAudioTrackStatistics: func(_ *sdk.LocalUser, uid string, stats *sdk.RemoteAudioTrackStats) {
 					sampler.remote(user.Channel, user.UID, uid, stats)
 					if peer := state.peers[uid]; peer != nil {
+						if quality != nil {
+							quality.Remote(&peer.quality, time.Now(), stats.ReceivedBitrate, stats.AudioLossRate, stats.NetworkTransportDelay, stats.FrozenRate)
+						}
 						peer.bitrate.Store(int64(stats.ReceivedBitrate))
+						if bytes := stats.ReceivedBytes; bytes >= 0 {
+							last := peer.wireBytes.Swap(bytes)
+							delta := bytes - last
+							if delta < 0 {
+								delta = bytes
+							} // SDK track counters reset on resubscription.
+							if delta > 0 {
+								state.rx.Add(uint64(delta))
+								peer.lastPacket.Store(time.Now().UnixNano())
+							}
+						}
 					}
 				},
 			}); ret < 0 {
@@ -395,45 +441,29 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 			if ret := subscribeEncodedVideo(rtc); ret != 0 {
 				return fmt.Errorf("SubscribeAllVideo %s/%d: %d", user.Channel, user.UID, ret)
 			}
-			if ret := rtc.RegisterAudioEncodedFrameObserver(&sdk.AudioEncodedFrameObserver{OnEncodedAudioFrameReceived: func(remote string, packet []byte, _ int64, codec int) {
-				warmup := cfg.Schedule.Mode == "round_robin" && bytes.Equal(packet, worker.OpusWarmupPacket(cfg.AudioChannels))
-				if warmup {
-					state.warmupReceived.Add(uint64(len(packet)))
+			if ret := rtc.GetLocalUser().SetPlaybackAudioFrameBeforeMixingParameters(1, 16000); ret != 0 {
+				return fmt.Errorf("configure PCM receive format %s/%d: %d", user.Channel, user.UID, ret)
+			}
+			if ret := rtc.RegisterAudioFrameObserver(&sdk.AudioFrameObserver{OnPlaybackAudioFrameBeforeMixing: func(_ *sdk.LocalUser, _ string, remote string, frame *sdk.AudioFrame, _ sdk.VadState, _ *sdk.AudioFrame) bool {
+				peer := state.peers[remote]
+				if peer == nil || frame == nil || len(frame.Buffer) == 0 {
+					return true
 				}
-				state.codecType.CompareAndSwap(0, int64(codec)+1)
-				if codec == int(sdk.AudioCodecOpus) && state.opusPacketUS.Load() == 0 {
-					us, channels := worker.OpusPacketInfo(packet)
-					if us > 0 {
-						state.encodedChannels.Store(int64(channels))
-						state.opusPacketUS.Store(int64(us))
-					}
-				}
-				state.rx.Add(uint64(len(packet)))
-				state.packets.Add(1)
-				if peer := state.peers[remote]; peer != nil {
-					if cfg.AudioInputMode == "opus" && !warmup {
-						if n := peer.sampled.Add(1); n <= 32 || n%50 == 0 {
-							if _, ok := fingerprints[peer.source][sha256.Sum256(packet)]; ok {
-								state.matched.Add(1)
-							} else {
-								state.mismatched.Add(1)
-							}
-						}
-					}
+				state.decodedFrames.Add(1)
+				state.decodedBytes.Add(uint64(len(frame.Buffer)))
+				peer.received.Store(true)
+				if traceAudio && epoch.Load() > 0 {
 					now := time.Now()
-					if traceAudio && !warmup && epoch.Load() > 0 {
-						previous := peer.traced.Load()
-						if now.UnixNano()-previous >= int64(200*time.Millisecond) && peer.traced.CompareAndSwap(previous, now.UnixNano()) {
-							remoteUID, _ := strconv.ParseUint(remote, 10, 64)
-							source := peer.source
-							events.send(worker.Event{Type: "audio_received", Channel: user.Channel, UID: user.UID, RemoteUID: remoteUID, Source: &source, At: now.UTC()})
-						}
+					previous := peer.traced.Load()
+					if now.UnixNano()-previous >= int64(200*time.Millisecond) && peer.traced.CompareAndSwap(previous, now.UnixNano()) {
+						remoteUID, _ := strconv.ParseUint(remote, 10, 64)
+						source := peer.source
+						events.send(worker.Event{Type: "audio_received", Channel: user.Channel, UID: user.UID, RemoteUID: remoteUID, Source: &source, At: now.UTC()})
 					}
-					peer.lastPacket.Store(now.UnixNano())
-					peer.received.Store(true)
 				}
-			}}); ret < 0 {
-				return fmt.Errorf("register encoded observer: %d", ret)
+				return true
+			}}, 0, nil); ret != 0 {
+				return fmt.Errorf("register PCM receive observer %s/%d: %d", user.Channel, user.UID, ret)
 			}
 			// The private AP parameters must be applied after creating a
 			// Connection but before Connect, as required by SDK 2.6.6.
@@ -473,9 +503,14 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 	for _, service := range services {
 		ids = append(ids, service.NativeID())
 	}
+	var lastQuality time.Time
 	var lastTX, lastRX uint64
 	report := func() {
-		stats := &worker.SDKStats{Version: "Go SDK 2.6.6 / native 4.6.31.135", Layout: cfg.ServiceLayout, Services: len(services), Connections: len(connections), ServiceIDs: ids, DecodeEnabled: false}
+		if quality != nil && time.Since(lastQuality) >= 5*time.Second {
+			lastQuality = time.Now()
+			events.send(worker.Event{Type: "report_quality", Quality: quality.Snapshot(false)})
+		}
+		stats := &worker.SDKStats{Version: "Go SDK 2.6.6 / native 4.6.31.135", Layout: cfg.ServiceLayout, Services: len(services), Connections: len(connections), ServiceIDs: ids, DecodeEnabled: true}
 		stats.AudioInputMode = cfg.Normalized().AudioInputMode
 		stats.EncodingEnabled = cfg.AudioInputMode != "opus"
 		stats.AudioScenario = cfg.Normalized().AudioScenario
@@ -498,7 +533,6 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 		var memory runtime.MemStats
 		runtime.ReadMemStats(&memory)
 		stats.GoHeapBytes = memory.HeapAlloc
-		codecs := map[int]bool{}
 		for _, state := range connections {
 			if cfg.Schedule.Mode == "round_robin" && state.plan.AudioSource >= 0 {
 				if state.speaking.Load() {
@@ -509,35 +543,15 @@ func run(parent context.Context, decoder *json.Decoder, request worker.Request, 
 				stats.TrackStarts += state.trackStarts.Load()
 				stats.TrackStops += state.trackStops.Load()
 			}
-			if code := state.codecType.Load(); code > 0 && !codecs[int(code-1)] {
-				codecs[int(code-1)] = true
-				stats.EncodedCodecTypes = append(stats.EncodedCodecTypes, int(code-1))
-			}
-			us := int(state.opusPacketUS.Load())
-			if us > 0 {
-				if stats.OpusPacketUSMin == 0 || us < stats.OpusPacketUSMin {
-					stats.OpusPacketUSMin = us
-				}
-				if us > stats.OpusPacketUSMax {
-					stats.OpusPacketUSMax = us
-				}
-			}
-			switch state.encodedChannels.Load() {
-			case 1:
-				stats.OpusMonoConnections++
-			case 2:
-				stats.OpusStereoConnections++
-			}
 			stats.EncodedSent += state.encodedSent.Load()
 			stats.WarmupSent += state.warmupSent.Load()
-			stats.WarmupReceived += state.warmupReceived.Load()
 			stats.AudioFramesSent += state.framesSent.Load()
 			stats.AudioSentMicros += state.mediaMicros.Load()
-			stats.PayloadMatched += state.matched.Load()
-			stats.PayloadMismatched += state.mismatched.Load()
 			stats.PCMSent += state.sent.Load()
 			stats.EncodedReceived += state.rx.Load()
-			stats.Packets += state.packets.Load()
+			stats.DecodedFrames += state.decodedFrames.Load()
+			stats.DecodedBytes += state.decodedBytes.Load()
+			stats.AudioFrozenEvents += state.frozenEvents.Load()
 			stats.SendErrors += state.errors.Load()
 			stats.SendBitrateKbps += int(state.bitrate.Load())
 			for _, peer := range state.peers {

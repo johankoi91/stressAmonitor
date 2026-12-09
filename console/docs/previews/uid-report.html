@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>任务质量概览 · RTC 压测报告</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0c1420;
+      --panel: #142030;
+      --line: #304155;
+      --ink: #eef4fa;
+      --muted: #b2c0d1;
+      --mint: #88e3bf;
+      --amber: #ffce99;
+      font: 15px/1.55 Inter, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+    main, header > div { max-width: 1040px; margin: auto; padding-inline: 24px; }
+    header { border-bottom: 1px solid var(--line); background: var(--panel); }
+    header > div { display: flex; justify-content: space-between; align-items: center; padding-block: 12px; }
+    main { padding-block: 24px 36px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(24px, 3vw, 32px); }
+    h2 { font-size: 18px; }
+    .meta, small, th, footer { color: var(--muted); }
+    .meta { margin: 4px 0 20px; }
+    .badge { border: 1px solid var(--line); padding: 2px 8px; border-radius: 5px; font-size: 12px; }
+    .summary, .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+    .summary { display: grid; grid-template-columns: repeat(3, 1fr); padding: 18px 0; }
+    .summary > div { padding: 0 22px; }
+    .summary > div + div { border-left: 1px solid var(--line); }
+    .summary strong { display: block; font-size: 32px; line-height: 1.4; }
+    .unit { margin-left: 4px; font-size: 15px; }
+    .mint { color: var(--mint); }
+    .amber { color: var(--amber); }
+    .panel { margin-top: 16px; overflow: hidden; }
+    .panel h2, summary { padding: 14px 20px; }
+    table { width: 100%; border-spacing: 0; text-align: left; }
+    th, td { padding: 8px 20px; border-top: 1px solid var(--line); }
+    th { font-size: 13px; font-weight: 500; }
+    .number { text-align: right; white-space: nowrap; }
+    .note { font-size: 13px; color: var(--muted); }
+    summary { cursor: pointer; font-weight: 600; }
+    summary:focus-visible { outline: 2px solid var(--mint); outline-offset: -3px; }
+    .scroll { overflow-x: auto; }
+    .events { white-space: nowrap; }
+    footer { padding: 10px 20px; border-top: 1px solid var(--line); font-size: 13px; }
+    @media (max-width: 600px) {
+      main, header > div { padding-inline: 12px; }
+      .summary { grid-template-columns: 1fr; padding: 0 14px; }
+      .summary > div { padding: 10px 0; }
+      .summary > div + div { border-left: 0; border-top: 1px solid var(--line); }
+      .summary strong { display: inline; margin-left: 12px; font-size: 24px; }
+      .summary small { display: block; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <header><div><strong>RTC 压测报告</strong><span class="badge">预览 · 模拟数据</span></div></header>
+  <main>
+    <h1>任务质量概览</h1>
+    <p class="meta">音频压测 · 10:00–10:15 · 持续 15 分钟</p>
+    <section class="summary" aria-label="任务结果">
+      <div>订阅成功率<strong class="mint">85.7<span class="unit">%</span></strong><small>应订阅 7 路，成功 6 路，超时 1 路</small></div>
+      <div>连接中断<strong>2<span class="unit">次</span></strong><small>影响 1 个连接，已恢复 1 次</small></div>
+      <div>结束时未恢复<strong class="amber">1<span class="unit">次</span></strong><small>至任务结束已持续 10 秒</small></div>
+    </section>
+    <section class="panel">
+      <h2>整场音频质量</h2>
+      <table>
+        <thead><tr><th>指标</th><th class="number">任务结果</th><th>统计口径</th></tr></thead>
+        <tbody>
+          <tr><td>音频发送码率</td><td class="number">112 kbps</td><td class="note">每个采样窗口合计所有发流码率，再取全程时间均值</td></tr>
+          <tr><td>上行网络丢包率</td><td class="number">0.33%</td><td class="note">活跃发流连接的发送侧丢包率，按有效采样时长加权</td></tr>
+          <tr><td>下行网络丢包率</td><td class="number">1.00%</td><td class="note">各路接收音频的帧丢失率，按有效采样时长加权</td></tr>
+          <tr><td>RTT（P95）</td><td class="number">426 ms</td><td class="note">P95 是第 95 百分位。约 95% 的有效采样中，从发送端到接收端的单向网络延迟不超过此值。</td></tr>
+          <tr><td>音频卡顿率</td><td class="number">0.50%</td><td class="note">各有效接收流在任务内最后一次 SDK 累计卡顿率的均值</td></tr>
+        </tbody>
+      </table>
+      <footer>接收质量覆盖 6 / 7 路应订阅音频。缺失样本不参与质量统计。</footer>
+    </section>
+    <details class="panel">
+      <summary>查看 2 次连接中断</summary>
+      <div class="scroll"><table class="events">
+        <thead><tr><th>首次异常</th><th>恢复时间</th><th>中断时长</th><th>最终状态</th></tr></thead>
+        <tbody>
+          <tr><td>10:06:12</td><td>10:06:18</td><td>6 秒</td><td class="mint">已恢复</td></tr>
+          <tr><td>10:14:50</td><td>—</td><td>10 秒（至结束）</td><td class="amber">结束时未恢复</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </main>
+</body>
+</html>

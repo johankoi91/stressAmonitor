@@ -1,18 +1,18 @@
 # 部署说明
 
-本次发布使用 `rtc-stress-console:1.0-20261201-clean-defaults`，应用版本为 1.0.0。目标机器为 Linux amd64，需安装 Docker Engine 和 Docker Compose v2.23.1 或以上版本。
+本次发布使用 `rtc-stress-console:1.0-20261209-bandwidth-labels`，应用版本为 1.0.0。目标机器为 Linux amd64，需安装 Docker Engine 和 Docker Compose v2.23.1 或以上版本。
 
 中心和 Agent 使用同一镜像。中心在一个容器、同一主后端进程中提供 RTC 与会议功能；各容器内置 Netdata。
 
 ## 1. 导入镜像
 
-将完整发布目录 `1.0-20261201-clean-defaults/` 复制到每台目标机器（包括隐藏文件 `.env.center.example` 和 `.env.agent.example`）。在该目录执行以下命令。
+将完整发布目录 `1.0-20261209-bandwidth-labels/` 复制到每台目标机器（包括隐藏文件 `.env.center.example` 和 `.env.agent.example`）。在该目录执行以下命令。
 
     sha256sum -c SHA256SUMS
-    docker load -i rtc-stress-console-1.0-20261201-clean-defaults-linux-amd64.tar.gz
-    docker image inspect --format '{{.Os}}/{{.Architecture}} {{len .RootFS.Layers}} layers' rtc-stress-console:1.0-20261201-clean-defaults
+    docker load -i rtc-stress-console-1.0-20261209-bandwidth-labels-linux-amd64.tar.gz
+    docker image inspect --format '{{.Os}}/{{.Architecture}} {{len .RootFS.Layers}} layers' rtc-stress-console:1.0-20261209-bandwidth-labels
 
-导入后应显示 `Loaded image: rtc-stress-console:1.0-20261201-clean-defaults`，检查结果应为 `linux/amd64 104 layers`。压缩包包含全部镜像层，可直接用于空镜像库。
+导入后应显示 `Loaded image: rtc-stress-console:1.0-20261209-bandwidth-labels`，检查结果应为 `linux/amd64 35 layers`。压缩包包含全部镜像层，可直接用于空镜像库。
 
 首次部署时按下面的机器角色复制一份模板。升级已有服务时，沿用原来的部署目录和 `.env`。
 
@@ -106,10 +106,10 @@ docker compose ps
 docker inspect -f 'project={{index .Config.Labels "com.docker.compose.project"}} dir={{index .Config.Labels "com.docker.compose.project.working_dir"}}' rtc-stress-console-center
 ```
 
-例如，输出为 `project=rtc-stress dir=/data/agora/1.0-20261201-clean-defaults` 时，执行下列命令。其他部署请将目录和 `-p` 后的项目名换成实际输出值。`--profile center` 显式启用中心服务，`down` 默认保留命名卷。
+例如，输出为 `project=rtc-stress dir=/data/agora/1.0-20261209-bandwidth-labels` 时，执行下列命令。其他部署请将目录和 `-p` 后的项目名换成实际输出值。`--profile center` 显式启用中心服务，`down` 默认保留命名卷。
 
 ```bash
-cd /data/agora/1.0-20261201-clean-defaults && docker compose -p rtc-stress --profile center down
+cd /data/agora/1.0-20261209-bandwidth-labels && docker compose -p rtc-stress --profile center down
 ```
 
 中心容器的退出宽限期为 70 秒。看到 `Stopping` 时等待命令结束，再检查容器状态。
@@ -124,4 +124,4 @@ docker ps -a --filter name=rtc-stress-console-center
 
 ## 5. 离线导入排查
 
-如果出现 `mismatched image rootfs and manifest layers`，先在目标机执行 `sha256sum -c SHA256SUMS`，核对导入的确切文件名和本版校验清单。上一版旧包曾在 OCI 清单中遗漏重复层引用。本版 Docker 清单、OCI 清单和镜像配置均保留全部 104 项及原始顺序。校验失败时重新传输本版文件。校验通过但仍有异常时，保留完整导入输出以及 `docker version`、`docker info` 的结果用于定位。
+如果出现 `mismatched image rootfs and manifest layers`，先在目标机执行 `sha256sum -c SHA256SUMS`，核对导入的确切文件名和本版校验清单。校验失败时重新传输本版文件。校验通过但仍有异常时，保留完整导入输出以及 `docker version`、`docker info` 的结果用于定位。

@@ -52,6 +52,7 @@ type reportRecorder struct {
 }
 
 type taskReports struct {
+	evidence   reportEvidence
 	targets    []*reportRecorder
 	stop, done chan struct{}
 }
@@ -195,6 +196,15 @@ func (m *Manager) recordReport(r *runState) {
 }
 func (m *Manager) finishReport(r *runState, at time.Time, state string) {
 	m.appendReportPoints(r, at)
+	m.mu.Lock()
+	quality := r.report.evidence.summarize(at.Sub(r.task.CreatedAt), len(r.processes))
+	m.mu.Unlock()
+	if err := writeJSON(filepath.Join(m.dataDir, "reports", r.task.ID+".quality.json"), quality); err != nil {
+		log.Printf("保存音频质量报告 %s: %v", r.task.ID, err)
+		for _, rec := range r.report.targets {
+			rec.header.Error = "音频质量报告写入失败"
+		}
+	}
 	for _, rec := range r.report.targets {
 		m.finishHostReport(rec, at, state)
 	}
@@ -290,10 +300,23 @@ func (h *HTTP) reportRoutes(mux *http.ServeMux) {
 		if header.End == nil {
 			header.End = &samples[len(samples)-1].Time
 		}
+		// The primary host archive owns the task-wide measurements.
+		var quality *audioReport
+		if !strings.Contains(id, ".") {
+			data, readErr := os.ReadFile(filepath.Join(m.dataDir, "reports", id+".quality.json"))
+			if readErr == nil {
+				readErr = json.Unmarshal(data, &quality)
+			}
+			if readErr != nil && !errors.Is(readErr, os.ErrNotExist) {
+				reply(w, 500, map[string]string{"error": "读取音频质量报告失败"})
+				return
+			}
+		}
 		reply(w, 200, struct {
 			reportHeader
+			Quality *audioReport   `json:"quality,omitempty"`
 			Samples []reportSample `json:"samples"`
-		}{header, samples})
+		}{header, quality, samples})
 	})
 }
 func (m *Manager) readReportSamples(id string, interrupted bool) ([]reportSample, error) {

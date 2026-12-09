@@ -377,7 +377,7 @@ export default function ScenarioWorkspace({
                 </Col>
               </Row>
               <Typography.Text type="secondary" className="small-text">
-                接收用户仅统计编码音频，不解码或播放；合唱模式会增加发包与调度频率。
+                接收端将音频解码为单声道 16 kHz PCM；合唱模式会增加发包与调度频率。
               </Typography.Text>
             </div>
             <div className="form-group">

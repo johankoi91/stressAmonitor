@@ -68,6 +68,7 @@ func (p *Peer) Ping() error {
 type State struct {
 	TaskID      string
 	Sequence    uint64
+	Quality     map[string]worker.Event
 	Issues      map[string]worker.Event
 	Timeout     *worker.Event
 	Connections map[string]worker.Event
@@ -81,7 +82,7 @@ type State struct {
 }
 
 func NewState(id string) *State {
-	return &State{TaskID: id, Issues: map[string]worker.Event{}, Connections: map[string]worker.Event{}, Processes: map[string]worker.Event{}, SDK: map[string]worker.Event{}, Audio: map[string]worker.Event{}}
+	return &State{TaskID: id, Quality: map[string]worker.Event{}, Issues: map[string]worker.Event{}, Connections: map[string]worker.Event{}, Processes: map[string]worker.Event{}, SDK: map[string]worker.Event{}, Audio: map[string]worker.Event{}}
 }
 func (s *State) Apply(e worker.Event) {
 	if e.Type == "log" {
@@ -92,7 +93,13 @@ func (s *State) Apply(e worker.Event) {
 	case "sdk_ready_timeout":
 		s.Timeout = &e
 	case "sdk_issue":
-		s.Issues[e.Process+"/"+e.Channel+"/"+formatUID(e.UID)] = e
+		key := e.Process + "/" + e.Channel + "/" + formatUID(e.UID)
+		if e.Issue != nil && len(e.Issue.Steps) > 0 {
+			key += "/" + e.Issue.Since.UTC().Format(time.RFC3339Nano)
+		}
+		s.Issues[key] = e
+	case "report_quality":
+		s.Quality[e.Process] = e
 	case "sdk_joining", "connected", "disconnected":
 		s.Connections[e.Channel+"/"+formatUID(e.UID)] = e
 	case "sdk_stats":
@@ -121,6 +128,9 @@ func (s *State) Snapshot(node string) Snapshot {
 		out.Events = append(out.Events, e)
 	}
 	for _, e := range s.Processes {
+		out.Events = append(out.Events, e)
+	}
+	for _, e := range s.Quality {
 		out.Events = append(out.Events, e)
 	}
 	for _, e := range s.Issues {
